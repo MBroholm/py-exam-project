@@ -1,5 +1,5 @@
 def main():
-    print("Hello from py-exam-project!")
+    print("Hello from frontend!")
 
 
 if __name__ == "__main__":
