@@ -1,0 +1,16 @@
+from flask import Flask
+
+from app.routes.containers import container_routes
+
+
+def create_app():
+
+    app = Flask(__name__)
+
+    app.register_blueprint(container_routes)
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    return app
