@@ -38,7 +38,7 @@ class DockerService:
                     ports=ports,
                     url=url,
                     image=image_name,
-                    icon=icon
+                    icon=icon,
                 )
             )
 
@@ -60,12 +60,17 @@ class DockerService:
                 host_port = mappings[0]["HostPort"]
                 url = f"http://localhost:{host_port}"
 
+        image_name = container.image.tags[0] if container.image.tags else "unknown"
+        icon = self.icon_service.get_icon(image_name, container.name)
+
         return Container(
             id=container.short_id,
             name=container.name,
             status=container.status,
             ports=ports,
             url=url,
+            image=image_name,
+            icon=icon,
         )
 
     def restart_container(self, container_id):

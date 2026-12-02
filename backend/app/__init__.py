@@ -5,7 +5,7 @@ from app.routes.containers import container_routes
 
 def create_app():
 
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="static")
 
     app.register_blueprint(container_routes)
 

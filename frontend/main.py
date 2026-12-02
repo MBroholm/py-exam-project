@@ -2,9 +2,9 @@ import streamlit as st
 from api.client import get_containers
 from components.container_card import render_container
 
-st.set_page_config(page_title="Container Hub", page_icon="🐳", layout="wide")
+st.set_page_config(page_title="Container Launcher", page_icon="🐳", layout="wide")
 
-st.title("🐳 Container Hub")
+st.title("🐳 Container Launcher")
 
 st.caption("Dashboard for local Docker containers")
 
