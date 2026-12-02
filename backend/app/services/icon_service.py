@@ -8,15 +8,6 @@ DEFAULT_ICON = "📦"
 FILE_ICON_PREFIX = "file:"
 ALLOWED_ICON_SUFFIXES = {".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 
-IMAGE_ICONS = {
-    "grafana/grafana": "📊",
-    "jellyfin/jellyfin": "file:jellyfin.svg",
-    "portainer/portainer-ce": "🐳",
-    "prom/prometheus": "📈",
-    "homeassistant/home-assistant": "🏠",
-    "nginx": "file:nginx.svg",
-}
-
 logger = logging.getLogger(__name__)
 
 
@@ -24,7 +15,8 @@ class IconService:
     def __init__(self, data_dir=DEFAULT_DATA_DIR):
         self.data_dir = Path(data_dir)
         self.icons_dir = self.data_dir / "icons"
-        self.config_path = self.data_dir / "icons.json"
+        self.custom_icons_path = self.data_dir / "custom_icons.json"
+        self.default_icons_path = self.data_dir / "default_icons.json"
 
     def get_icon(self, image_name, container_name):
         # A container-specific choice takes precedence over its image default.
@@ -46,18 +38,37 @@ class IconService:
         if ":" in image_name.rsplit("/", 1)[-1]:
             image_name = image_name.rsplit(":", 1)[0]
 
-        return IMAGE_ICONS.get(image_name, DEFAULT_ICON)
+        default_icons = self.get_default_icons()
+        icon = default_icons.get(image_name, DEFAULT_ICON)
+        if not isinstance(icon, str):
+            raise ValueError(
+                f"Default icon for image {image_name!r} must be a string"
+            )
+        return icon
 
-    def get_custom_icon(self, container_name):
-        # An absent config is a valid first-run state; use the built-in default.
-        if not self.config_path.is_file():
-            return None
+    def get_default_icons(self):
+        # Read on each lookup so edits to the mounted catalog need no restart.
+        if not self.default_icons_path.is_file():
+            return {}
 
-        with self.config_path.open(encoding="utf-8") as file:
+        with self.default_icons_path.open(encoding="utf-8") as file:
             icons = json.load(file)
 
         if not isinstance(icons, dict):
-            raise ValueError(f"{self.config_path} must contain a JSON object")
+            raise ValueError(f"{self.default_icons_path} must contain a JSON object")
+
+        return icons
+
+    def get_custom_icon(self, container_name):
+        # An absent config is a valid first-run state; use the built-in default.
+        if not self.custom_icons_path.is_file():
+            return None
+
+        with self.custom_icons_path.open(encoding="utf-8") as file:
+            icons = json.load(file)
+
+        if not isinstance(icons, dict):
+            raise ValueError(f"{self.custom_icons_path} must contain a JSON object")
 
         icon_name = icons.get(container_name)
         if icon_name is None:

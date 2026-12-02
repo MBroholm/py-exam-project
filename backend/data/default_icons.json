@@ -1,0 +1,16 @@
+{
+  "grafana/grafana": "📊",
+  "jellyfin/jellyfin": "file:jellyfin.svg",
+  "portainer/portainer-ce": "🐳",
+  "prom/prometheus": "📈",
+  "homeassistant/home-assistant": "🏠",
+  "nginx": "file:nginx.svg",
+  "nextcloud": "file:nextcloud.svg",
+  "mariadb": "file:mariadb.svg",
+  "redis": "file:redis.svg",
+  "ghcr.io/seerr-team/seerr": "file:seerr.svg",
+  "pihole/pihole": "file:pihole.svg",
+  "deluan/navidrome": "file:navidrome.svg",
+  "slskd/slskd": "file:slskd.svg",
+  "netdata/netdata": "file:netdata.svg",
+}

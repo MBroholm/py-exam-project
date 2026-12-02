@@ -4,10 +4,11 @@ Container Launcher provides a dashboard for containers managed by the Docker hos
 
 ## Custom icons
 
-Built-in icons are selected from the container image name; Jellyfin uses the included
-`jellyfin.svg`. To override one, place a PNG, JPEG, GIF, SVG, or WebP file in
-`backend/data/icons/` and add a container-name to filename entry in
-`backend/data/icons.json`, for example:
+Image-based defaults are mapped in `backend/data/default_icons.json`. Keys are
+normalized Docker image names, and values are emoji or `file:<filename>` entries.
+To add a custom per-container icon, place a PNG, JPEG, GIF, SVG, or WebP file in
+`backend/data/icons/` and map the container name to that filename in
+`backend/data/custom_icons.json`, for example:
 
 ```json
 {
@@ -16,4 +17,6 @@ Built-in icons are selected from the container image name; Jellyfin uses the inc
 ```
 
 The Compose stack mounts `backend/data` into the API container so custom icons and
-their configuration persist across rebuilds.
+their configuration persist across rebuilds. The icon catalog and override config
+are read on each lookup, so changes take effect after the dashboard reruns without
+rebuilding or restarting the services.

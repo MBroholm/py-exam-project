@@ -11,6 +11,15 @@ class TestIconService(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.temp_dir.name)
         self.service = IconService(self.data_dir)
+        (self.data_dir / "default_icons.json").write_text(
+            json.dumps(
+                {
+                    "grafana/grafana": "📊",
+                    "jellyfin/jellyfin": "file:jellyfin.svg",
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -29,7 +38,7 @@ class TestIconService(unittest.TestCase):
         icons_dir = self.data_dir / "icons"
         icons_dir.mkdir()
         (icons_dir / "custom.svg").write_bytes(b"<svg></svg>")
-        (self.data_dir / "icons.json").write_text(
+        (self.data_dir / "custom_icons.json").write_text(
             json.dumps({"media": "custom.svg"}),
             encoding="utf-8",
         )
@@ -41,7 +50,7 @@ class TestIconService(unittest.TestCase):
 
     def test_get_icon_ShouldRaiseValueError_WhenCustomFilenameTraversesParent(self):
         self.data_dir.mkdir(exist_ok=True)
-        (self.data_dir / "icons.json").write_text(
+        (self.data_dir / "custom_icons.json").write_text(
             json.dumps({"media": "../custom.png"}),
             encoding="utf-8",
         )
@@ -51,7 +60,7 @@ class TestIconService(unittest.TestCase):
 
     def test_get_icon_ShouldReturnImageDefaultAndLogError_WhenConfiguredIconIsMissing(self):
         self.data_dir.mkdir(exist_ok=True)
-        (self.data_dir / "icons.json").write_text(
+        (self.data_dir / "custom_icons.json").write_text(
             json.dumps({"media": "missing.svg"}),
             encoding="utf-8",
         )
@@ -61,6 +70,48 @@ class TestIconService(unittest.TestCase):
 
         self.assertEqual(icon, "file:jellyfin.svg")
         self.assertIn("missing.svg", logs.output[0])
+
+    def test_get_icon_ShouldUseUpdatedDefaultMapping_WhenCatalogChanges(self):
+        default_icons_path = self.data_dir / "default_icons.json"
+        default_icons_path.write_text(
+            json.dumps({"nginx": "📦"}),
+            encoding="utf-8",
+        )
+        self.assertEqual(self.service.get_icon("nginx:latest", "proxy"), "📦")
+
+        default_icons_path.write_text(
+            json.dumps({"nginx": "file:nginx.svg"}),
+            encoding="utf-8",
+        )
+
+        self.assertEqual(
+            self.service.get_icon("nginx:latest", "proxy"),
+            "file:nginx.svg",
+        )
+
+    def test_get_icon_ShouldUseCustomIcon_WhenConfigAndFileAreAdded(self):
+        self.assertEqual(
+            self.service.get_icon("grafana/grafana:latest", "dashboard"),
+            "📊",
+        )
+
+        icons_dir = self.data_dir / "icons"
+        icons_dir.mkdir()
+        (icons_dir / "dashboard.svg").write_bytes(b"<svg></svg>")
+        (self.data_dir / "custom_icons.json").write_text(
+            json.dumps({"dashboard": "dashboard.svg"}),
+            encoding="utf-8",
+        )
+
+        self.assertEqual(
+            self.service.get_icon("grafana/grafana:latest", "dashboard"),
+            "file:dashboard.svg",
+        )
+
+    def test_get_icon_ShouldUseGenericIcon_WhenDefaultCatalogIsMissing(self):
+        (self.data_dir / "default_icons.json").unlink()
+
+        self.assertEqual(self.service.get_icon("unknown/image:latest", "unknown"), "📦")
 
 
 if __name__ == "__main__":
