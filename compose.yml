@@ -4,7 +4,7 @@ services:
     build:
       context: ./backend
 
-    container_name: container-hub-api
+    container_name: homelab-portal-api
 
     ports:
       - "5000:5000"
@@ -20,7 +20,7 @@ services:
     build:
       context: ./frontend
 
-    container_name: container-hub-ui
+    container_name: homelab-portal-ui
 
     ports:
       - "8501:8501"

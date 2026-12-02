@@ -1,6 +1,20 @@
-# Container Launcher
+# Homelab Portal
 
-Container Launcher provides a dashboard for containers managed by the Docker host.
+Homelab Portal provides a dashboard for containers managed by the Docker host.
+
+## Running with Docker Compose
+
+`compose.yml` builds both services from the local source. For deployment using
+the published GHCR images, use `compose.prod.yml` from a repository checkout:
+
+```bash
+docker compose -f compose.prod.yml pull
+docker compose -f compose.prod.yml up -d
+```
+
+The deployment file defaults to the `latest` images. To run a published release
+tag instead, set `IMAGE_TAG` for both commands, for example `IMAGE_TAG=v1.0.0`.
+Log in to `ghcr.io` first if the packages are private.
 
 ## Custom icons
 

@@ -12,5 +12,5 @@
   "pihole/pihole": "file:pihole.svg",
   "deluan/navidrome": "file:navidrome.svg",
   "slskd/slskd": "file:slskd.svg",
-  "netdata/netdata": "file:netdata.svg",
+  "netdata/netdata": "file:netdata.svg"
 }

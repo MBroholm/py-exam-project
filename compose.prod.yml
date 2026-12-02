@@ -1,0 +1,19 @@
+services:
+  api:
+    image: ghcr.io/mbroholm/py-exam-project/backend:${IMAGE_TAG:-latest}
+    container_name: homelab-portal-api
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./backend/data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/mbroholm/py-exam-project/frontend:${IMAGE_TAG:-latest}
+    container_name: homelab-portal-ui
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:5000
+    depends_on:
+      - api
+    restart: unless-stopped
