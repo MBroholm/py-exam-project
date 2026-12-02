@@ -6,9 +6,11 @@ dist/
 wheels/
 *.egg-info
 
+# Visual Studio Code
+.vscode/
+
 # Virtual environments
 .venv
-
 
 # secrets
 .env

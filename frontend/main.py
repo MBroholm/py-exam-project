@@ -2,6 +2,7 @@ import streamlit as st
 from api.client import get_containers
 from components.container_card import render_container
 
+# Streamlit requires page configuration before any other UI calls.
 st.set_page_config(page_title="Container Launcher", page_icon="🐳", layout="wide")
 
 st.title("🐳 Container Launcher")
@@ -12,6 +13,7 @@ try:
     containers = get_containers()
 
 except Exception as error:
+    # Stop here because the dashboard cannot render container data without the API.
     st.error(f"Could not connect to API: {error}")
 
     st.stop()

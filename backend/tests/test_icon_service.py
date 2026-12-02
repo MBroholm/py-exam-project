@@ -1,0 +1,53 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.services.icon_service import IconService
+
+
+class TestIconService(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.data_dir = Path(self.temp_dir.name)
+        self.service = IconService(self.data_dir)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_get_icon_ShouldReturnImageMappedIcon_WhenOverrideConfigIsMissing(self):
+        self.assertEqual(self.service.get_icon("grafana/grafana:latest", "grafana"), "📊")
+
+    def test_get_icon_ShouldReturnBundledSvgIcon_WhenImageIsJellyfin(self):
+        default_service = IconService()
+        icon = default_service.get_icon("jellyfin/jellyfin:latest", "jellyfin")
+
+        self.assertEqual(icon, "file:jellyfin.svg")
+        self.assertTrue((default_service.icons_dir / "jellyfin.svg").is_file())
+
+    def test_get_icon_ShouldPreferContainerOverride_WhenImageHasDefault(self):
+        icons_dir = self.data_dir / "icons"
+        icons_dir.mkdir()
+        (icons_dir / "custom.svg").write_bytes(b"<svg></svg>")
+        (self.data_dir / "icons.json").write_text(
+            json.dumps({"media": "custom.svg"}),
+            encoding="utf-8",
+        )
+
+        self.assertEqual(
+            self.service.get_icon("jellyfin/jellyfin:latest", "media"),
+            "file:custom.svg",
+        )
+
+    def test_get_icon_ShouldRaiseValueError_WhenCustomFilenameTraversesParent(self):
+        self.data_dir.mkdir(exist_ok=True)
+        (self.data_dir / "icons.json").write_text(
+            json.dumps({"media": "../custom.png"}),
+            encoding="utf-8",
+        )
+
+        with self.assertRaises(ValueError):
+            self.service.get_icon("jellyfin/jellyfin:latest", "media")
+
+if __name__ == "__main__":
+    unittest.main()

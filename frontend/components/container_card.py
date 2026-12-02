@@ -1,11 +1,17 @@
 import streamlit as st
-from api.client import restart_container
+from api.client import fetch_icon_image, restart_container
 
 
 def render_container(container):
 
     with st.container(border=True):
-        st.subheader(container["name"])
+        icon = container["icon"]
+        # File-backed icons live with the API; emoji defaults need no fetch.
+        if icon.startswith("file:"):
+            st.image(fetch_icon_image(icon), width=48)
+            st.subheader(container["name"])
+        else:
+            st.subheader(f"{icon} {container['name']}")
 
         st.write(f"Status: {container['status']}")
 
