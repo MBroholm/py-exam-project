@@ -1,0 +1,33 @@
+services:
+
+  api:
+    build:
+      context: ./backend
+
+    container_name: container-hub-api
+
+    ports:
+      - "5000:5000"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    restart: unless-stopped
+
+
+  frontend:
+    build:
+      context: ./frontend
+
+    container_name: container-hub-ui
+
+    ports:
+      - "8501:8501"
+
+    environment:
+      API_URL: http://api:5000
+
+    depends_on:
+      - api
+
+    restart: unless-stopped
