@@ -1,11 +1,12 @@
 import docker
-
 from app.models.container import Container
+from backend.app.services.icon_service import IconService
 
 
 class DockerService:
     def __init__(self):
         self.client = docker.from_env()
+        self.icon_service = IconService()
 
     def get_containers(self):
 
@@ -26,6 +27,9 @@ class DockerService:
                     host_port = mappings[0]["HostPort"]
                     url = f"http://localhost:{host_port}"
 
+            image_name = container.image.tags[0] if container.image.tags else "unknown"
+            icon = self.icon_service.get_icon(image_name, container.name)
+
             result.append(
                 Container(
                     id=container.short_id,
@@ -33,6 +37,8 @@ class DockerService:
                     status=container.status,
                     ports=ports,
                     url=url,
+                    image=image_name,
+                    icon=icon
                 )
             )
 
