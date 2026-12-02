@@ -14,6 +14,7 @@ IMAGE_ICONS = {
     "portainer/portainer-ce": "🐳",
     "prom/prometheus": "📈",
     "homeassistant/home-assistant": "🏠",
+    "nginx": "file:nginx.svg",
 }
 
 logger = logging.getLogger(__name__)

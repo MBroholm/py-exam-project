@@ -31,7 +31,7 @@ class DockerService:
                     # This assumes the browser is on the Docker host.
                     url = f"http://localhost:{host_port}"
 
-            image_name = container.image.tags[0] if container.image.tags else "unknown"
+            image_name = self._get_image_name(container)
             icon = self.icon_service.get_icon(image_name, container.name)
 
             result.append(
@@ -66,7 +66,7 @@ class DockerService:
                 # This assumes the browser is on the Docker host.
                 url = f"http://localhost:{host_port}"
 
-        image_name = container.image.tags[0] if container.image.tags else "unknown"
+        image_name = self._get_image_name(container)
         icon = self.icon_service.get_icon(image_name, container.name)
 
         return Container(
@@ -86,3 +86,8 @@ class DockerService:
         container.restart()
 
         return True
+
+    @staticmethod
+    def _get_image_name(container):
+        # Read the stored image reference without inspecting an image that may be removed.
+        return container.attrs.get("Config", {}).get("Image") or "unknown"
