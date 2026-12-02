@@ -1,4 +1,5 @@
 import json
+import logging
 from pathlib import Path
 
 # Resolve data beside the backend package so behavior does not depend on cwd.
@@ -15,6 +16,8 @@ IMAGE_ICONS = {
     "homeassistant/home-assistant": "🏠",
 }
 
+logger = logging.getLogger(__name__)
+
 
 class IconService:
     def __init__(self, data_dir=DEFAULT_DATA_DIR):
@@ -24,7 +27,15 @@ class IconService:
 
     def get_icon(self, image_name, container_name):
         # A container-specific choice takes precedence over its image default.
-        custom_icon = self.get_custom_icon(container_name)
+        try:
+            custom_icon = self.get_custom_icon(container_name)
+        except FileNotFoundError as error:
+            logger.error(
+                "Configured icon for container %r is unavailable: %s; using the image default.",
+                container_name,
+                error,
+            )
+            custom_icon = None
 
         if custom_icon:
             return f"{FILE_ICON_PREFIX}{custom_icon}"

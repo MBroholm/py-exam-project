@@ -1,3 +1,4 @@
+import logging
 import os
 from urllib.parse import quote
 
@@ -5,6 +6,8 @@ import requests
 
 # Compose uses service DNS here; local development falls back to loopback.
 BASE_URL = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
+ICON_REQUEST_TIMEOUT = (3.05, 10)
+logger = logging.getLogger(__name__)
 
 def get_containers():
 
@@ -20,8 +23,16 @@ def get_containers():
 def fetch_icon_image(icon):
     icon_name = icon.removeprefix("file:")
     # Keep the filename within one URL segment when requesting it from the API.
-    response = requests.get(f"{BASE_URL}/icons/{quote(icon_name, safe='')}")
-    response.raise_for_status()
+    try:
+        response = requests.get(
+            f"{BASE_URL}/icons/{quote(icon_name, safe='')}",
+            timeout=ICON_REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+    except requests.RequestException as error:
+        logger.warning("Could not load container icon %r: %s", icon_name, error)
+        return None
+
     if response.headers.get("Content-Type", "").startswith("image/svg+xml"):
         return response.text
     return response.content

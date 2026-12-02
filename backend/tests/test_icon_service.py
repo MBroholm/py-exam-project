@@ -49,5 +49,19 @@ class TestIconService(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.get_icon("jellyfin/jellyfin:latest", "media")
 
+    def test_get_icon_ShouldReturnImageDefaultAndLogError_WhenConfiguredIconIsMissing(self):
+        self.data_dir.mkdir(exist_ok=True)
+        (self.data_dir / "icons.json").write_text(
+            json.dumps({"media": "missing.svg"}),
+            encoding="utf-8",
+        )
+
+        with self.assertLogs("app.services.icon_service", level="ERROR") as logs:
+            icon = self.service.get_icon("jellyfin/jellyfin:latest", "media")
+
+        self.assertEqual(icon, "file:jellyfin.svg")
+        self.assertIn("missing.svg", logs.output[0])
+
+
 if __name__ == "__main__":
     unittest.main()
