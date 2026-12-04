@@ -3,29 +3,53 @@ from api.client import fetch_icon_image, restart_container
 
 
 def render_container(container):
+    name = container["name"]
+    container_id = container["id"]
+    url = container["url"]
 
     with st.container(border=True):
-        icon = container["icon"]
-        # File-backed icons live with the API; emoji defaults need no fetch.
-        if icon.startswith("file:"):
-            icon_image = fetch_icon_image(icon)
-            if icon_image is None:
-                st.warning("Could not load this icon; showing the default instead.")
-                st.subheader(f"📦 {container['name']}")
-            else:
-                st.image(icon_image, width=48)
-                st.subheader(container["name"])
-        else:
-            st.subheader(f"{icon} {container['name']}")
+        icon_column, actions_column = st.columns([5, 1])
 
-        st.write(f"Status: {container['status']}")
+        with icon_column:
+            icon = container["icon"]
+            if icon.startswith("file:"):
+                icon_image = fetch_icon_image(icon)
+                if icon_image is None:
+                    st.warning("Could not load this icon; showing the default instead.")
+                    icon = "📦"
+                else:
+                    st.image(
+                        icon_image,
+                        width=64,
+                        link=url,
+                        alt=f"{name} icon",
+                    )
 
-        st.write(f"Ports: {', '.join(container['ports'])}")
+            if not icon.startswith("file:"):
+                if url:
+                    st.link_button(
+                        icon,
+                        url,
+                        key=f"launch-{container_id}",
+                        help=f"Open {name}",
+                        type="tertiary",
+                    )
+                else:
+                    st.markdown(f"### {icon}")
 
-        if container["url"]:
-            st.link_button("Open Application", container["url"])
+        with actions_column:
+            with st.popover(
+                "⋮",
+                type="tertiary",
+                help=f"Actions for {name}",
+                key=f"actions-{container_id}",
+            ):
+                if container["ports"]:
+                    st.caption(f"Ports: {', '.join(container['ports'])}")
 
-        if st.button("Restart", key=f"restart-{container['id']}"):
-            restart_container(container["id"])
+                if st.button("Restart", key=f"restart-{container_id}"):
+                    restart_container(container_id)
+                    st.success(f"{name} restarted")
 
-            st.success(f"{container['name']} restarted")
+        st.markdown(f"**{name}**")
+        st.caption(container["status"])

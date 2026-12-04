@@ -5,37 +5,122 @@ from components.container_card import render_container
 
 
 class TestContainerCard(unittest.TestCase):
-    @patch("components.container_card.fetch_icon_image", return_value=None)
-    @patch("components.container_card.st.warning")
-    @patch("components.container_card.st.subheader")
-    @patch("components.container_card.st.write")
-    @patch("components.container_card.st.button", return_value=False)
-    @patch("components.container_card.st.container", return_value=MagicMock())
-    def test_render_container_ShouldShowDefaultAndControls_WhenIconCannotLoad(
-        self,
-        mock_container,
-        mock_button,
-        mock_write,
-        mock_subheader,
-        mock_warning,
-        mock_fetch_icon,
-    ):
+    def setUp(self):
         container = {
             "id": "abc123",
             "name": "Jellyfin",
             "status": "running",
             "ports": ["8096/tcp"],
-            "url": None,
+            "url": "http://localhost:8096",
             "icon": "file:jellyfin.svg",
         }
+        self.container = container
+        self.columns = [MagicMock(), MagicMock()]
 
-        render_container(container)
+    @patch("components.container_card.st.caption")
+    @patch("components.container_card.st.markdown")
+    @patch("components.container_card.st.button", return_value=False)
+    @patch("components.container_card.st.popover")
+    @patch("components.container_card.st.columns")
+    @patch("components.container_card.st.container")
+    @patch("components.container_card.st.image")
+    @patch("components.container_card.fetch_icon_image", return_value=b"<svg></svg>")
+    def test_render_container_ShouldLinkImageAndShowActionMenu_WhenIconLoads(
+        self,
+        mock_fetch_icon,
+        mock_image,
+        mock_container,
+        mock_columns,
+        mock_popover,
+        mock_button,
+        mock_markdown,
+        mock_caption,
+    ):
+        mock_columns.return_value = self.columns
+
+        render_container(self.container)
 
         mock_fetch_icon.assert_called_once_with("file:jellyfin.svg")
-        mock_warning.assert_called_once()
-        mock_subheader.assert_called_once_with("📦 Jellyfin")
-        mock_write.assert_any_call("Status: running")
+        mock_image.assert_called_once_with(
+            b"<svg></svg>",
+            width=64,
+            link="http://localhost:8096",
+            alt="Jellyfin icon",
+        )
+        mock_popover.assert_called_once_with(
+            "⋮",
+            type="tertiary",
+            help="Actions for Jellyfin",
+            key="actions-abc123",
+        )
         mock_button.assert_called_once_with("Restart", key="restart-abc123")
+        mock_markdown.assert_called_once_with("**Jellyfin**")
+        mock_caption.assert_any_call("Ports: 8096/tcp")
+        mock_caption.assert_any_call("running")
+
+    @patch("components.container_card.st.warning")
+    @patch("components.container_card.st.caption")
+    @patch("components.container_card.st.markdown")
+    @patch("components.container_card.st.link_button")
+    @patch("components.container_card.st.button", return_value=False)
+    @patch("components.container_card.st.popover")
+    @patch("components.container_card.st.columns")
+    @patch("components.container_card.st.container")
+    @patch("components.container_card.fetch_icon_image", return_value=None)
+    def test_render_container_ShouldLinkFallbackIcon_WhenImageCannotLoad(
+        self,
+        mock_fetch_icon,
+        mock_container,
+        mock_columns,
+        mock_popover,
+        mock_button,
+        mock_link_button,
+        mock_markdown,
+        mock_caption,
+        mock_warning,
+    ):
+        mock_columns.return_value = self.columns
+
+        render_container(self.container)
+
+        mock_warning.assert_called_once()
+        mock_link_button.assert_called_once_with(
+            "📦",
+            "http://localhost:8096",
+            key="launch-abc123",
+            help="Open Jellyfin",
+            type="tertiary",
+        )
+
+    @patch("components.container_card.st.caption")
+    @patch("components.container_card.st.markdown")
+    @patch("components.container_card.st.success")
+    @patch("components.container_card.st.image")
+    @patch("components.container_card.restart_container")
+    @patch("components.container_card.st.button", return_value=True)
+    @patch("components.container_card.st.popover")
+    @patch("components.container_card.st.columns")
+    @patch("components.container_card.st.container")
+    @patch("components.container_card.fetch_icon_image", return_value=b"<svg></svg>")
+    def test_render_container_ShouldRestartContainer_WhenRestartSelected(
+        self,
+        mock_fetch_icon,
+        mock_container,
+        mock_columns,
+        mock_popover,
+        mock_button,
+        mock_restart_container,
+        mock_image,
+        mock_success,
+        mock_markdown,
+        mock_caption,
+    ):
+        mock_columns.return_value = self.columns
+
+        render_container(self.container)
+
+        mock_restart_container.assert_called_once_with("abc123")
+        mock_success.assert_called_once_with("Jellyfin restarted")
 
 
 if __name__ == "__main__":
