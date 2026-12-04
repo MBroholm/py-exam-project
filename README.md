@@ -8,6 +8,7 @@ Homelab Portal provides a dashboard for containers managed by the Docker host.
 the published GHCR images, use `compose.prod.yml`:
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/MBroholm/py-exam-project/main/compose.prod.yml -o compose.prod.yml
 docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d
 ```
