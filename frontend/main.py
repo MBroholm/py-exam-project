@@ -3,9 +3,9 @@ from api.client import get_containers
 from components.container_card import render_container
 
 # Streamlit requires page configuration before any other UI calls.
-st.set_page_config(page_title="Homelab Portal", page_icon="🏠", layout="wide")
+st.set_page_config(page_title="Lab-Portal", page_icon="🏠", layout="wide")
 
-st.title("🏠 Homelab Portal")
+st.title("🏠 Lab-Portal")
 
 try:
     containers = get_containers()

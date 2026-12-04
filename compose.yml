@@ -4,7 +4,7 @@ services:
     build:
       context: ./backend
 
-    container_name: homelab-portal-api
+    container_name: lab-portal-api
 
     labels:
       io.github.mbroholm.py-exam-project.hide-from-dashboard: "true"
@@ -27,7 +27,7 @@ services:
     build:
       context: ./frontend
 
-    container_name: homelab-portal-ui
+    container_name: lab-portal-ui
 
     labels:
       io.github.mbroholm.py-exam-project.hide-from-dashboard: "true"

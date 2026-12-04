@@ -1,6 +1,6 @@
-# Homelab Portal
+# Lab-Portal
 
-Homelab Portal provides a dashboard for containers managed by the Docker host.
+Lab-Portal provides a dashboard for containers managed by the Docker host.
 
 ## Run locally
 
