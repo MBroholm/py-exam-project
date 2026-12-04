@@ -10,55 +10,22 @@ class DockerService:
         self.icon_service = IconService()
 
     def get_containers(self):
-
-        result = []
-
         # Include stopped containers so the dashboard can show their current state.
         containers = self.client.containers.list(all=True)
-
-        for container in containers:
-            ports = []
-            url = None
-
-            port_data = container.attrs.get("NetworkSettings", {}).get("Ports", {})
-
-            for container_port, mappings in port_data.items():
-                # Show container-side ports; launch links use the first published host port.
-                ports.append(container_port)
-
-                if mappings and url is None:
-                    host_port = mappings[0]["HostPort"]
-                    # This assumes the browser is on the Docker host.
-                    url = f"http://localhost:{host_port}"
-
-            image_name = self._get_image_name(container)
-            icon = self.icon_service.get_icon(image_name, container.name)
-
-            result.append(
-                Container(
-                    id=container.short_id,
-                    name=container.name,
-                    status=container.status,
-                    ports=ports,
-                    url=url,
-                    image=image_name,
-                    icon=icon,
-                )
-            )
-
-        return result
+        return [self._to_container_summary(container) for container in containers]
 
     def get_container(self, container_id):
-
         container = self.client.containers.get(container_id)
+        return self._to_container_summary(container)
 
+    def _to_container_summary(self, container):
         ports = []
         url = None
 
         port_data = container.attrs.get("NetworkSettings", {}).get("Ports", {})
 
         for container_port, mappings in port_data.items():
-            # Keep the same port and URL representation as the list endpoint.
+            # Show container-side ports; launch links use the first published host port.
             ports.append(container_port)
 
             if mappings and url is None:

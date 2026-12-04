@@ -43,6 +43,19 @@ class TestDockerService(unittest.TestCase):
         self.assertEqual(result.image, "nginx:latest")
         self.docker_client.containers.get.assert_called_once_with("abc123")
 
+    def test_get_container_summaries_ShouldMatchPortsAndUrl_WhenPortsAreMapped(self):
+        self.container.attrs["NetworkSettings"]["Ports"] = {
+            "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
+            "443/tcp": None,
+        }
+
+        list_result = self.service.get_containers()[0]
+        detail_result = self.service.get_container("abc123")
+
+        for result in (list_result, detail_result):
+            self.assertEqual(result.ports, ["80/tcp", "443/tcp"])
+            self.assertEqual(result.url, "http://localhost:8080")
+
 
 if __name__ == "__main__":
     unittest.main()
