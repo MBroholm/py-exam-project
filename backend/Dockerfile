@@ -2,13 +2,12 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
-COPY pyproject.toml .
-COPY uv.lock .
-
 RUN pip install uv
-RUN uv sync --frozen
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --frozen --no-install-project
 
 COPY . .
+RUN uv sync --frozen
 
 EXPOSE 5000
 

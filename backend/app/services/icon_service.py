@@ -18,7 +18,7 @@ class IconService:
         self.data_dir = Path(data_dir)
         if user_data_dir is None:
             user_data_dir = os.environ.get(
-                "ICON_USER_DATA_DIR",
+                "USER_DATA_DIR",
                 str(self.data_dir),
             )
         self.user_data_dir = Path(user_data_dir)

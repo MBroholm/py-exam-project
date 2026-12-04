@@ -12,5 +12,8 @@ wheels/
 # Virtual environments
 .venv
 
+# User data
+/.user-data/
+
 # secrets
 .env

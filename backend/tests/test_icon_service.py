@@ -67,7 +67,7 @@ class TestIconService(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"ICON_USER_DATA_DIR": str(self.user_data_dir)},
+            {"USER_DATA_DIR": str(self.user_data_dir)},
         ):
             service = IconService(self.data_dir)
 

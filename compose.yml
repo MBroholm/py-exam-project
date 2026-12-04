@@ -6,12 +6,16 @@ services:
 
     container_name: homelab-portal-api
 
+    environment:
+      USER_DATA_DIR: /app/user-data
+
     ports:
       - "5000:5000"
 
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./backend/data:/app/data
+      - ./.user-data:/app/user-data
 
     restart: unless-stopped
 
