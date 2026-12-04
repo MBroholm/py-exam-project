@@ -7,8 +7,6 @@ st.set_page_config(page_title="Homelab Portal", page_icon="🏠", layout="wide")
 
 st.title("🏠 Homelab Portal")
 
-st.caption("Dashboard for local Docker containers")
-
 try:
     containers = get_containers()
 

@@ -28,6 +28,9 @@ def render_container(container):
                     alt=f"{name} icon"
                 )
 
+            st.markdown(f"**{name}**")
+            st.caption(container["status"])
+
         with actions_column:
             with st.popover(
                 "⋮",
@@ -41,6 +44,3 @@ def render_container(container):
                 if st.button("Restart", key=f"restart-{container_id}"):
                     restart_container(container_id)
                     st.success(f"{name} restarted")
-
-        st.markdown(f"**{name}**")
-        st.caption(container["status"])
