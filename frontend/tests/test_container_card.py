@@ -12,7 +12,7 @@ class TestContainerCard(unittest.TestCase):
             "status": "running",
             "ports": ["8096/tcp"],
             "url": "http://localhost:8096",
-            "icon": "file:jellyfin.svg",
+            "icon": "jellyfin.svg",
         }
         self.container = container
         self.columns = [MagicMock(), MagicMock()]
@@ -40,7 +40,7 @@ class TestContainerCard(unittest.TestCase):
 
         render_container(self.container)
 
-        mock_fetch_icon.assert_called_once_with("file:jellyfin.svg")
+        mock_fetch_icon.assert_called_once_with("jellyfin.svg")
         mock_image.assert_called_once_with(
             b"<svg></svg>",
             width=64,
@@ -61,35 +61,36 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.warning")
     @patch("components.container_card.st.caption")
     @patch("components.container_card.st.markdown")
-    @patch("components.container_card.st.link_button")
+    @patch("components.container_card.st.image")
     @patch("components.container_card.st.button", return_value=False)
     @patch("components.container_card.st.popover")
     @patch("components.container_card.st.columns")
     @patch("components.container_card.st.container")
     @patch("components.container_card.fetch_icon_image", return_value=None)
-    def test_render_container_ShouldLinkFallbackIcon_WhenImageCannotLoad(
+    def test_render_container_ShouldShowDefaultFile_WhenConfiguredIconCannotLoad(
         self,
         mock_fetch_icon,
         mock_container,
         mock_columns,
         mock_popover,
         mock_button,
-        mock_link_button,
+        mock_image,
         mock_markdown,
         mock_caption,
         mock_warning,
     ):
+        mock_fetch_icon.side_effect = [None, b"<svg>default</svg>"]
         mock_columns.return_value = self.columns
 
         render_container(self.container)
 
         mock_warning.assert_called_once()
-        mock_link_button.assert_called_once_with(
-            "📦",
-            "http://localhost:8096",
-            key="launch-abc123",
-            help="Open Jellyfin",
-            type="tertiary",
+        mock_fetch_icon.assert_any_call("default.svg")
+        mock_image.assert_called_once_with(
+            b"<svg>default</svg>",
+            width=64,
+            link="http://localhost:8096",
+            alt="Jellyfin icon",
         )
 
     @patch("components.container_card.st.caption")

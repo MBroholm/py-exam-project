@@ -5,8 +5,7 @@ from pathlib import Path
 
 # Resolve data beside the backend package so behavior does not depend on cwd.
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-DEFAULT_ICON = "📦"
-FILE_ICON_PREFIX = "file:"
+DEFAULT_ICON = "default.svg"
 CUSTOM_ICON_PREFIX = "custom/"
 ALLOWED_ICON_SUFFIXES = {".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 
@@ -39,7 +38,7 @@ class IconService:
             custom_icon = None
 
         if custom_icon:
-            return f"{FILE_ICON_PREFIX}{custom_icon}"
+            return custom_icon
 
         # Tags and digests vary between deployments; the repository identifies the app.
         image_name = image_name.split("@", 1)[0]
@@ -50,6 +49,14 @@ class IconService:
         icon = default_icons.get(image_name, DEFAULT_ICON)
         if not isinstance(icon, str):
             raise TypeError(f"Default icon for image {image_name!r} must be a string")
+        icon_path = Path(icon)
+        if (
+            icon_path.name != icon
+            or icon_path.suffix.lower() not in ALLOWED_ICON_SUFFIXES
+        ):
+            raise ValueError(
+                f"Invalid default icon filename for image {image_name!r}: {icon!r}"
+            )
         return icon
 
     def get_default_icons(self):

@@ -29,7 +29,7 @@ for container in containers:
 
 st.subheader(f"Containers ({len(filtered_containers)})")
 
-NUM_COLUMNS = 4
+NUM_COLUMNS = 6
 
 for i in range(0, len(filtered_containers), NUM_COLUMNS):
     cols = st.columns(NUM_COLUMNS)

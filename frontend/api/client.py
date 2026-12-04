@@ -21,16 +21,16 @@ def get_containers():
 
 
 def fetch_icon_image(icon):
-    icon_name = icon.removeprefix("file:")
+    icon_path = icon
     # Preserve the custom/default namespace while escaping the filename.
     try:
         response = requests.get(
-            f"{BASE_URL}/icons/{quote(icon_name, safe='/')}",
+            f"{BASE_URL}/icons/{quote(icon_path, safe='/')}",
             timeout=ICON_REQUEST_TIMEOUT,
         )
         response.raise_for_status()
     except requests.RequestException as error:
-        logger.warning("Could not load container icon %r: %s", icon_name, error)
+        logger.warning("Could not load container icon %r: %s", icon_path, error)
         return None
 
     if response.headers.get("Content-Type", "").startswith("image/svg+xml"):

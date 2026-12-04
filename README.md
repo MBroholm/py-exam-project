@@ -30,7 +30,8 @@ stay in the image and update when the image is updated.
 ## Custom icons
 
 Image-based defaults are mapped in `backend/data/default_icons.json`. Keys are
-normalized Docker image names, and values are emoji or `file:<filename>` entries.
+normalized Docker image names, and values are icon filenames. The
+generic fallback icon is `backend/data/icons/default.svg`.
 For either Compose setup, place a custom PNG, JPEG, GIF, SVG, or WebP file in
 `.user-data/icons/` and map the container name to that filename in
 `.user-data/custom_icons.json`, for example:

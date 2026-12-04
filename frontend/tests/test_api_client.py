@@ -12,7 +12,7 @@ class TestFetchIconImage(unittest.TestCase):
         mock_get.return_value.headers = {"Content-Type": "image/svg+xml"}
         mock_get.return_value.text = "<svg></svg>"
 
-        result = fetch_icon_image("file:custom/custom.svg")
+        result = fetch_icon_image("custom/custom.svg")
 
         self.assertEqual(result, "<svg></svg>")
         self.assertTrue(
@@ -25,7 +25,7 @@ class TestFetchIconImage(unittest.TestCase):
         mock_get,
     ):
         with self.assertLogs("api.client", level="WARNING"):
-            result = fetch_icon_image("file:custom.svg")
+            result = fetch_icon_image("custom.svg")
 
         self.assertIsNone(result)
         self.assertEqual(mock_get.call_args.kwargs["timeout"], ICON_REQUEST_TIMEOUT)
@@ -35,7 +35,7 @@ class TestFetchIconImage(unittest.TestCase):
         mock_get.return_value.raise_for_status.side_effect = requests.HTTPError
 
         with self.assertLogs("api.client", level="WARNING"):
-            result = fetch_icon_image("file:custom.svg")
+            result = fetch_icon_image("custom.svg")
 
         self.assertIsNone(result)
 

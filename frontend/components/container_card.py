@@ -1,6 +1,8 @@
 import streamlit as st
 from api.client import fetch_icon_image, restart_container
 
+DEFAULT_ICON = "default.svg"
+
 
 def render_container(container):
     name = container["name"]
@@ -11,31 +13,20 @@ def render_container(container):
         icon_column, actions_column = st.columns([5, 1])
 
         with icon_column:
-            icon = container["icon"]
-            if icon.startswith("file:"):
-                icon_image = fetch_icon_image(icon)
-                if icon_image is None:
-                    st.warning("Could not load this icon; showing the default instead.")
-                    icon = "📦"
-                else:
-                    st.image(
-                        icon_image,
-                        width=64,
-                        link=url,
-                        alt=f"{name} icon",
-                    )
+            icon_image = fetch_icon_image(container["icon"])
+            if icon_image is None and container["icon"] != DEFAULT_ICON:
+                st.warning("Could not load this icon; showing the default instead.")
+                icon_image = fetch_icon_image(DEFAULT_ICON)
 
-            if not icon.startswith("file:"):
-                if url:
-                    st.link_button(
-                        icon,
-                        url,
-                        key=f"launch-{container_id}",
-                        help=f"Open {name}",
-                        type="tertiary",
-                    )
-                else:
-                    st.markdown(f"### {icon}")
+            if icon_image is None:
+                st.error("Could not load the default icon.")
+            else:
+                st.image(
+                    icon_image,
+                    width=64,
+                    link=url,
+                    alt=f"{name} icon"
+                )
 
         with actions_column:
             with st.popover(
