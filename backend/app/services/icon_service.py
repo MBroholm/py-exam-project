@@ -21,7 +21,7 @@ class IconService:
                 "USER_DATA_DIR",
                 str(self.data_dir),
             )
-        self.user_data_dir = Path(user_data_dir)
+        self.user_data_dir = Path(user_data_dir).resolve()
         self.icons_dir = self.data_dir / "icons"
         self.custom_icons_dir = self.user_data_dir / "icons"
         self.custom_icons_path = self.user_data_dir / "custom_icons.json"

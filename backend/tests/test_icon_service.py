@@ -76,6 +76,14 @@ class TestIconService(unittest.TestCase):
             "file:custom/custom.svg",
         )
 
+    def test_init_ShouldResolveRelativeUserDataDirectory_WhenConfigured(self):
+        relative_dir = Path("relative-user-data")
+
+        service = IconService(self.data_dir, relative_dir)
+
+        self.assertEqual(service.user_data_dir, relative_dir.resolve())
+        self.assertTrue(service.user_data_dir.is_absolute())
+
     def test_get_icon_ShouldRaiseValueError_WhenCustomFilenameTraversesParent(self):
         self.service.custom_icons_path.write_text(
             json.dumps({"media": "../custom.png"}),
