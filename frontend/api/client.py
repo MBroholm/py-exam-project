@@ -58,3 +58,14 @@ def set_web_port(container_id, container_port):
     response.raise_for_status()
 
     return response.json()
+
+
+def set_web_path(container_id, path):
+    response = requests.put(
+        f"{BASE_URL}/containers/{container_id}/web-path",
+        json={"path": path},
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()

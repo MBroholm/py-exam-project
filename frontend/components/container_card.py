@@ -2,29 +2,29 @@ from urllib.parse import urlsplit, urlunsplit
 
 import requests
 import streamlit as st
-from api.client import fetch_icon_image, restart_container, set_web_port
+from api.client import fetch_icon_image, restart_container, set_web_path, set_web_port
 
 DEFAULT_ICON = "default.svg"
 
 
-def _build_container_url(browser_url, published_port):
+def _build_container_url(browser_url, published_port, web_path="/"):
     browser = urlsplit(browser_url)
     hostname = browser.hostname
     if not browser.scheme or not hostname:
         raise ValueError("Browser URL must include a scheme and hostname")
     if ":" in hostname:
         hostname = f"[{hostname}]"
-    return urlunsplit(
-        (browser.scheme, f"{hostname}:{published_port}", "", "", "")
-    )
+    path = "" if web_path == "/" else web_path
+    return urlunsplit((browser.scheme, f"{hostname}:{published_port}", path, "", ""))
 
 
 def render_container(container):
     name = container["name"]
     container_id = container["id"]
     published_port = container["published_port"]
+    container_web_path = container.get("web_path", "/")
     url = (
-        _build_container_url(st.context.url, published_port)
+        _build_container_url(st.context.url, published_port, container_web_path)
         if published_port
         else None
     )
@@ -101,6 +101,23 @@ def render_container(container):
                             st.error(f"Could not save web port: {error}")
                         else:
                             st.success("Web port saved")
+                            st.rerun()
+
+                    selected_web_path = st.text_input(
+                        "Web path",
+                        value=container.get("web_path", "/"),
+                        key=f"web-path-choice-{container_id}",
+                    )
+                    if st.button(
+                        "Save web path",
+                        key=f"save-web-path-{container_id}",
+                    ):
+                        try:
+                            set_web_path(container_id, selected_web_path)
+                        except requests.RequestException as error:
+                            st.error(f"Could not save web path: {error}")
+                        else:
+                            st.success("Web path saved")
                             st.rerun()
 
                 if st.button("Restart", key=f"restart-{container_id}"):

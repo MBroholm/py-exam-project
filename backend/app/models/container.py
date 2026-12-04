@@ -11,6 +11,7 @@ class Container:
         web_ports,
         web_port,
         web_port_source,
+        web_path,
         image,
         icon,
     ):
@@ -22,6 +23,7 @@ class Container:
         self.web_ports = web_ports
         self.web_port = web_port
         self.web_port_source = web_port_source
+        self.web_path = web_path
         self.image = image
         self.icon = icon
 
@@ -36,6 +38,7 @@ class Container:
             "web_ports": self.web_ports,
             "web_port": self.web_port,
             "web_port_source": self.web_port_source,
+            "web_path": self.web_path,
             "image": self.image,
             "icon": self.icon,
         }

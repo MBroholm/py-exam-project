@@ -3,7 +3,12 @@ from unittest.mock import patch
 
 import requests
 
-from api.client import REQUEST_TIMEOUT, fetch_icon_image, set_web_port
+from api.client import (
+    REQUEST_TIMEOUT,
+    fetch_icon_image,
+    set_web_path,
+    set_web_port,
+)
 
 
 class TestFetchIconImage(unittest.TestCase):
@@ -50,6 +55,21 @@ class TestFetchIconImage(unittest.TestCase):
         mock_put.assert_called_once_with(
             "http://api.test/containers/abc123/web-port",
             json={"port": "8096/tcp"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        mock_put.return_value.raise_for_status.assert_called_once()
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.requests.put")
+    def test_set_web_path_ShouldSendPathAndFiniteTimeout(self, mock_put):
+        mock_put.return_value.json.return_value = {"web_path": "/admin/"}
+
+        result = set_web_path("abc123", "/admin/")
+
+        self.assertEqual(result, {"web_path": "/admin/"})
+        mock_put.assert_called_once_with(
+            "http://api.test/containers/abc123/web-path",
+            json={"path": "/admin/"},
             timeout=REQUEST_TIMEOUT,
         )
         mock_put.return_value.raise_for_status.assert_called_once()

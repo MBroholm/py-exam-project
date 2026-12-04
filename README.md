@@ -24,14 +24,18 @@ docker compose -f compose.prod.yml up -d
 The Compose file defaults to the `latest` images. To run a published release
 tag instead, set `IMAGE_TAG` for both commands, for example `IMAGE_TAG=v1.0.0`.
 Log in to `ghcr.io` first if the packages are private. Custom icon data and
-web-port selections are stored in a `.user-data` directory beside the Compose
-file. Bundled defaults stay in the image and update when the image is updated.
+container link settings are stored in a `.user-data` directory beside the
+Compose file. Bundled defaults stay in the image and update when the image is
+updated.
 
 Container links use the scheme and hostname you used to open the dashboard,
 with each container's published host port. For example, opening the dashboard
 at `http://nas:8501` makes a container published on port `8080` link to
 `http://nas:8080`. The containers' published ports must be directly reachable
 from the browser; reverse-proxy routes may require separate configuration.
+Set a container's **Web path** in its actions menu to append a path such as
+`/admin/`; the default `/` keeps the link at the container root. Paths are
+stored in `.user-data/web_paths.json` by container name.
 
 When a container publishes more than one TCP port, choose its web interface
 from the container card's actions menu. The selection is saved in

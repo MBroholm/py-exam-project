@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from components.container_card import render_container
+from components.container_card import _build_container_url, render_container
 
 
 class TestContainerCard(unittest.TestCase):
@@ -17,6 +17,7 @@ class TestContainerCard(unittest.TestCase):
             ],
             "web_port": "8096/tcp",
             "web_port_source": "automatic",
+            "web_path": "/",
             "icon": "jellyfin.svg",
         }
         self.container = container
@@ -25,6 +26,20 @@ class TestContainerCard(unittest.TestCase):
         self.addCleanup(context_patcher.stop)
         self.streamlit_context = context_patcher.start()
         self.streamlit_context.url = "http://nas:8501"
+        text_input_patcher = patch("components.container_card.st.text_input")
+        self.addCleanup(text_input_patcher.stop)
+        self.text_input = text_input_patcher.start()
+        self.text_input.return_value = "/"
+
+    def test_build_container_url_ShouldAppendCustomPath_AndKeepRootDefault(self):
+        self.assertEqual(
+            _build_container_url("http://nas:8501", "8096", "/admin/"),
+            "http://nas:8096/admin/",
+        )
+        self.assertEqual(
+            _build_container_url("http://nas:8501", "8096", "/"),
+            "http://nas:8096",
+        )
 
     @patch("components.container_card.st.caption")
     @patch("components.container_card.st.markdown")
@@ -64,8 +79,9 @@ class TestContainerCard(unittest.TestCase):
             help="Actions for Jellyfin",
             key="actions-abc123",
         )
-        self.assertEqual(mock_button.call_count, 2)
+        self.assertEqual(mock_button.call_count, 3)
         mock_button.assert_any_call("Save web port", key="save-web-port-abc123")
+        mock_button.assert_any_call("Save web path", key="save-web-path-abc123")
         mock_button.assert_any_call("Restart", key="restart-abc123")
         mock_selectbox.assert_called_once()
         self.assertIsNone(mock_selectbox.call_args.args[1][0])
@@ -150,7 +166,7 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.success")
     @patch("components.container_card.st.image")
     @patch("components.container_card.restart_container")
-    @patch("components.container_card.st.button", side_effect=[False, True])
+    @patch("components.container_card.st.button", side_effect=[False, False, True])
     @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.st.popover")
     @patch("components.container_card.st.columns")
@@ -181,7 +197,7 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.caption")
     @patch("components.container_card.st.markdown")
     @patch("components.container_card.st.success")
-    @patch("components.container_card.st.button", side_effect=[True, False])
+    @patch("components.container_card.st.button", side_effect=[True, False, False])
     @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.set_web_port")
     @patch("components.container_card.st.popover")
@@ -239,6 +255,60 @@ class TestContainerCard(unittest.TestCase):
         mock_caption.assert_any_call(
             "Multiple published TCP ports; choose the web interface."
         )
+
+    def test_render_container_ShouldSaveCustomPath_WhenSaveIsClicked(self):
+        self.text_input.return_value = "/admin/"
+
+        with (
+            patch("components.container_card.st.caption"),
+            patch("components.container_card.st.markdown"),
+            patch(
+                "components.container_card.st.button",
+                side_effect=[False, True, False],
+            ),
+            patch("components.container_card.st.selectbox", return_value=None),
+            patch("components.container_card.set_web_path") as mock_set_path,
+            patch("components.container_card.st.popover"),
+            patch("components.container_card.st.columns", return_value=self.columns),
+            patch("components.container_card.st.container"),
+            patch("components.container_card.st.image"),
+            patch("components.container_card.st.success") as mock_success,
+            patch("components.container_card.st.rerun") as mock_rerun,
+            patch(
+                "components.container_card.fetch_icon_image",
+                return_value=b"<svg></svg>",
+            ),
+        ):
+            render_container(self.container)
+
+        mock_set_path.assert_called_once_with("abc123", "/admin/")
+        mock_success.assert_called_once_with("Web path saved")
+        mock_rerun.assert_called_once()
+
+    def test_render_container_ShouldHideWebPath_WhenNoPublishedWebPortExists(self):
+        self.container["published_port"] = None
+        self.container["web_ports"] = []
+
+        with (
+            patch("components.container_card.st.caption"),
+            patch("components.container_card.st.markdown"),
+            patch(
+                "components.container_card.st.button",
+                return_value=False,
+            ) as mock_button,
+            patch("components.container_card.st.popover"),
+            patch("components.container_card.st.columns", return_value=self.columns),
+            patch("components.container_card.st.container"),
+            patch("components.container_card.st.image"),
+            patch(
+                "components.container_card.fetch_icon_image",
+                return_value=b"<svg></svg>",
+            ),
+        ):
+            render_container(self.container)
+
+        self.text_input.assert_not_called()
+        mock_button.assert_called_once_with("Restart", key="restart-abc123")
 
 
 if __name__ == "__main__":

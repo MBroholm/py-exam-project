@@ -53,5 +53,43 @@ class TestWebPortRoute(unittest.TestCase):
         mock_set_port.assert_called_once_with("abc123", "8080/tcp")
 
 
+class TestWebPathRoute(unittest.TestCase):
+    def setUp(self):
+        self.client = create_app().test_client()
+
+    @patch.object(
+        container_routes.docker_service,
+        "set_web_path",
+        return_value="/admin/",
+    )
+    def test_set_web_path_ShouldPersistPath_WhenPathIsValid(self, mock_set_path):
+        response = self.client.put(
+            "/containers/abc123/web-path",
+            json={"path": "/admin/"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"web_path": "/admin/"})
+        mock_set_path.assert_called_once_with("abc123", "/admin/")
+
+    @patch.object(
+        container_routes.docker_service,
+        "set_web_path",
+        side_effect=ValueError("Web path must start with a single slash"),
+    )
+    def test_set_web_path_ShouldRejectInvalidPath(self, mock_set_path):
+        response = self.client.put(
+            "/containers/abc123/web-path",
+            json={"path": "https://example.test/admin/"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("single slash", response.json["error"])
+        mock_set_path.assert_called_once_with(
+            "abc123",
+            "https://example.test/admin/",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

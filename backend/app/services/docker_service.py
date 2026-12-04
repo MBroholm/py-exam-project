@@ -2,6 +2,7 @@ import docker
 from app.config import resolve_user_data_dir
 from app.models.container import Container
 from app.services.icon_service import IconService
+from app.services.web_path_service import WebPathService
 from app.services.web_port_service import WebPortService
 
 DASHBOARD_EXCLUDE_LABEL = "io.github.mbroholm.py-exam-project.hide-from-dashboard"
@@ -14,6 +15,7 @@ class DockerService:
         self.client = docker.from_env()
         user_data_dir = resolve_user_data_dir()
         self.icon_service = IconService(user_data_dir=user_data_dir)
+        self.web_path_service = WebPathService(user_data_dir)
         self.web_port_service = WebPortService(user_data_dir)
 
     def get_containers(self):
@@ -61,6 +63,7 @@ class DockerService:
             ],
             web_port=selected_web_port,
             web_port_source=web_port_source,
+            web_path=self.web_path_service.get_path(container.name),
             image=image_name,
             icon=icon,
         )
@@ -75,6 +78,10 @@ class DockerService:
 
         self.web_port_service.set_port(container.name, container_port)
         return container_port
+
+    def set_web_path(self, container_id, path):
+        container = self.client.containers.get(container_id)
+        return self.web_path_service.set_path(container.name, path)
 
     def restart_container(self, container_id):
 

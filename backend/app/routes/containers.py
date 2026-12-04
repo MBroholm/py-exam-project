@@ -72,3 +72,20 @@ def set_web_port(container_id):
         return jsonify({"error": "Container not found"}), 404
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+
+
+@container_routes.put("/containers/<container_id>/web-path")
+def set_web_path(container_id):
+    payload = request.get_json()
+    if not isinstance(payload, dict) or "path" not in payload:
+        return jsonify({"error": "Expected a JSON object with a path field"}), 400
+    if not isinstance(payload["path"], str):
+        return jsonify({"error": "Path must be a string"}), 400
+
+    try:
+        path = docker_service.set_web_path(container_id, payload["path"])
+        return jsonify({"web_path": path})
+    except NotFound:
+        return jsonify({"error": "Container not found"}), 404
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
