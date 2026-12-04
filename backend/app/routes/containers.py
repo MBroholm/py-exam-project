@@ -1,5 +1,5 @@
 from app.services.docker_service import DockerService
-from app.services.icon_service import IconService
+from app.services.icon_service import CUSTOM_ICON_PREFIX, IconService
 from docker.errors import NotFound
 from flask import Blueprint, jsonify, send_from_directory
 
@@ -12,7 +12,12 @@ icon_service = IconService()
 
 @container_routes.get("/icons/<path:icon_name>")
 def get_icon_file(icon_name):
-    # send_from_directory keeps file requests inside the configured icon folder.
+    if icon_name.startswith(CUSTOM_ICON_PREFIX):
+        return send_from_directory(
+            icon_service.custom_icons_dir,
+            icon_name.removeprefix(CUSTOM_ICON_PREFIX),
+        )
+
     return send_from_directory(icon_service.icons_dir, icon_name)
 
 

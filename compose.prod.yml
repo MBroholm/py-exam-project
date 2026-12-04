@@ -2,9 +2,11 @@ services:
   api:
     image: ghcr.io/mbroholm/py-exam-project/backend:${IMAGE_TAG:-latest}
     container_name: homelab-portal-api
+    environment:
+      ICON_USER_DATA_DIR: /app/user-data
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./backend/data:/app/data
+      - icon-user-data:/app/user-data
     restart: unless-stopped
 
   frontend:
@@ -17,3 +19,6 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+
+volumes:
+  icon-user-data:

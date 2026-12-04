@@ -1,7 +1,9 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app.services.icon_service import IconService
 
@@ -9,8 +11,14 @@ from app.services.icon_service import IconService
 class TestIconService(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.data_dir = Path(self.temp_dir.name)
-        self.service = IconService(self.data_dir)
+        self.data_dir = Path(self.temp_dir.name) / "defaults"
+        self.user_data_dir = Path(self.temp_dir.name) / "user-data"
+        self.data_dir.mkdir()
+        self.user_data_dir.mkdir()
+        self.icons_dir = self.data_dir / "icons"
+        self.icons_dir.mkdir()
+        (self.icons_dir / "jellyfin.svg").write_bytes(b"<svg></svg>")
+        self.service = IconService(self.data_dir, self.user_data_dir)
         (self.data_dir / "default_icons.json").write_text(
             json.dumps(
                 {
@@ -35,22 +43,41 @@ class TestIconService(unittest.TestCase):
         self.assertTrue((default_service.icons_dir / "jellyfin.svg").is_file())
 
     def test_get_icon_ShouldPreferContainerOverride_WhenImageHasDefault(self):
-        icons_dir = self.data_dir / "icons"
+        icons_dir = self.service.custom_icons_dir
         icons_dir.mkdir()
         (icons_dir / "custom.svg").write_bytes(b"<svg></svg>")
-        (self.data_dir / "custom_icons.json").write_text(
+        self.service.custom_icons_path.write_text(
             json.dumps({"media": "custom.svg"}),
             encoding="utf-8",
         )
 
         self.assertEqual(
             self.service.get_icon("jellyfin/jellyfin:latest", "media"),
-            "file:custom.svg",
+            "file:custom/custom.svg",
+        )
+
+    def test_get_icon_ShouldReadCustomDataDirectoryFromEnvironment(self):
+        icons_dir = self.user_data_dir / "icons"
+        icons_dir.mkdir()
+        (icons_dir / "custom.svg").write_bytes(b"<svg></svg>")
+        (self.user_data_dir / "custom_icons.json").write_text(
+            json.dumps({"media": "custom.svg"}),
+            encoding="utf-8",
+        )
+
+        with patch.dict(
+            os.environ,
+            {"ICON_USER_DATA_DIR": str(self.user_data_dir)},
+        ):
+            service = IconService(self.data_dir)
+
+        self.assertEqual(
+            service.get_icon("jellyfin/jellyfin:latest", "media"),
+            "file:custom/custom.svg",
         )
 
     def test_get_icon_ShouldRaiseValueError_WhenCustomFilenameTraversesParent(self):
-        self.data_dir.mkdir(exist_ok=True)
-        (self.data_dir / "custom_icons.json").write_text(
+        self.service.custom_icons_path.write_text(
             json.dumps({"media": "../custom.png"}),
             encoding="utf-8",
         )
@@ -59,8 +86,7 @@ class TestIconService(unittest.TestCase):
             self.service.get_icon("jellyfin/jellyfin:latest", "media")
 
     def test_get_icon_ShouldReturnImageDefaultAndLogError_WhenConfiguredIconIsMissing(self):
-        self.data_dir.mkdir(exist_ok=True)
-        (self.data_dir / "custom_icons.json").write_text(
+        self.service.custom_icons_path.write_text(
             json.dumps({"media": "missing.svg"}),
             encoding="utf-8",
         )
@@ -95,17 +121,17 @@ class TestIconService(unittest.TestCase):
             "📊",
         )
 
-        icons_dir = self.data_dir / "icons"
+        icons_dir = self.service.custom_icons_dir
         icons_dir.mkdir()
         (icons_dir / "dashboard.svg").write_bytes(b"<svg></svg>")
-        (self.data_dir / "custom_icons.json").write_text(
+        self.service.custom_icons_path.write_text(
             json.dumps({"dashboard": "dashboard.svg"}),
             encoding="utf-8",
         )
 
         self.assertEqual(
             self.service.get_icon("grafana/grafana:latest", "dashboard"),
-            "file:dashboard.svg",
+            "file:custom/dashboard.svg",
         )
 
     def test_get_icon_ShouldUseGenericIcon_WhenDefaultCatalogIsMissing(self):

@@ -22,10 +22,10 @@ def get_containers():
 
 def fetch_icon_image(icon):
     icon_name = icon.removeprefix("file:")
-    # Keep the filename within one URL segment when requesting it from the API.
+    # Preserve the custom/default namespace while escaping the filename.
     try:
         response = requests.get(
-            f"{BASE_URL}/icons/{quote(icon_name, safe='')}",
+            f"{BASE_URL}/icons/{quote(icon_name, safe='/')}",
             timeout=ICON_REQUEST_TIMEOUT,
         )
         response.raise_for_status()

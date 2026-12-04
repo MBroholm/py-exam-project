@@ -1,21 +1,30 @@
 import json
 import logging
+import os
 from pathlib import Path
 
 # Resolve data beside the backend package so behavior does not depend on cwd.
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 DEFAULT_ICON = "📦"
 FILE_ICON_PREFIX = "file:"
+CUSTOM_ICON_PREFIX = "custom/"
 ALLOWED_ICON_SUFFIXES = {".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 
 logger = logging.getLogger(__name__)
 
 
 class IconService:
-    def __init__(self, data_dir=DEFAULT_DATA_DIR):
+    def __init__(self, data_dir=DEFAULT_DATA_DIR, user_data_dir=None):
         self.data_dir = Path(data_dir)
+        if user_data_dir is None:
+            user_data_dir = os.environ.get(
+                "ICON_USER_DATA_DIR",
+                str(self.data_dir),
+            )
+        self.user_data_dir = Path(user_data_dir)
         self.icons_dir = self.data_dir / "icons"
-        self.custom_icons_path = self.data_dir / "custom_icons.json"
+        self.custom_icons_dir = self.user_data_dir / "icons"
+        self.custom_icons_path = self.user_data_dir / "custom_icons.json"
         self.default_icons_path = self.data_dir / "default_icons.json"
 
     def get_icon(self, image_name, container_name):
@@ -84,9 +93,9 @@ class IconService:
         ):
             raise ValueError(f"Invalid custom icon filename: {icon_name!r}")
 
-        if not (self.icons_dir / icon_name).is_file():
+        if not (self.custom_icons_dir / icon_name).is_file():
             raise FileNotFoundError(
-                f"Custom icon file not found: {self.icons_dir / icon_name}"
+                f"Custom icon file not found: {self.custom_icons_dir / icon_name}"
             )
 
-        return icon_name
+        return f"{CUSTOM_ICON_PREFIX}{icon_name}"
