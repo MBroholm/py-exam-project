@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from app.services.docker_service import DockerService
+from app.services.docker_service import DASHBOARD_EXCLUDE_LABEL, DockerService
 
 
 class TestDockerService(unittest.TestCase):
@@ -10,6 +10,7 @@ class TestDockerService(unittest.TestCase):
         self.container.short_id = "abc123"
         self.container.name = "nginx"
         self.container.status = "running"
+        self.container.labels = {}
         self.container.attrs = {
             "Config": {"Image": "nginx:latest"},
             "NetworkSettings": {"Ports": {}},
@@ -36,6 +37,18 @@ class TestDockerService(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0].image, "nginx:latest")
         self.docker_client.containers.list.assert_called_once_with(all=True)
+
+    def test_get_containers_ShouldExcludeLabeledContainers_WhenListing(self):
+        hidden_container = Mock()
+        hidden_container.labels = {DASHBOARD_EXCLUDE_LABEL: "true"}
+        self.docker_client.containers.list.return_value = [
+            hidden_container,
+            self.container,
+        ]
+
+        result = self.service.get_containers()
+
+        self.assertEqual([container.name for container in result], ["nginx"])
 
     def test_get_container_ShouldReturnSummary_WhenImageIsMissingLocally(self):
         result = self.service.get_container("abc123")

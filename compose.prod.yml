@@ -2,6 +2,8 @@ services:
   api:
     image: ghcr.io/mbroholm/py-exam-project/backend:${IMAGE_TAG:-latest}
     container_name: homelab-portal-api
+    labels:
+      io.github.mbroholm.py-exam-project.hide-from-dashboard: "true"
     environment:
       USER_DATA_DIR: /app/user-data
     volumes:
@@ -12,6 +14,8 @@ services:
   frontend:
     image: ghcr.io/mbroholm/py-exam-project/frontend:${IMAGE_TAG:-latest}
     container_name: homelab-portal-ui
+    labels:
+      io.github.mbroholm.py-exam-project.hide-from-dashboard: "true"
     ports:
       - "8501:8501"
     environment:

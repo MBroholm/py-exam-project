@@ -2,6 +2,8 @@ import docker
 from app.models.container import Container
 from app.services.icon_service import IconService
 
+DASHBOARD_EXCLUDE_LABEL = "io.github.mbroholm.py-exam-project.hide-from-dashboard"
+
 
 class DockerService:
     def __init__(self):
@@ -12,7 +14,11 @@ class DockerService:
     def get_containers(self):
         # Include stopped containers so the dashboard can show their current state.
         containers = self.client.containers.list(all=True)
-        return [self._to_container_summary(container) for container in containers]
+        return [
+            self._to_container_summary(container)
+            for container in containers
+            if container.labels.get(DASHBOARD_EXCLUDE_LABEL) != "true"
+        ]
 
     def get_container(self, container_id):
         container = self.client.containers.get(container_id)
