@@ -11,11 +11,15 @@ class TestContainerCard(unittest.TestCase):
             "name": "Jellyfin",
             "status": "running",
             "ports": ["8096/tcp"],
-            "url": "http://localhost:8096",
+            "published_port": "8096",
             "icon": "jellyfin.svg",
         }
         self.container = container
         self.columns = [MagicMock(), MagicMock()]
+        context_patcher = patch("components.container_card.st.context")
+        self.addCleanup(context_patcher.stop)
+        self.streamlit_context = context_patcher.start()
+        self.streamlit_context.url = "http://nas:8501"
 
     @patch("components.container_card.st.caption")
     @patch("components.container_card.st.markdown")
@@ -44,7 +48,7 @@ class TestContainerCard(unittest.TestCase):
         mock_image.assert_called_once_with(
             b"<svg></svg>",
             width=64,
-            link="http://localhost:8096",
+            link="http://nas:8096",
             alt="Jellyfin icon",
         )
         mock_popover.assert_called_once_with(
@@ -89,7 +93,7 @@ class TestContainerCard(unittest.TestCase):
         mock_image.assert_called_once_with(
             b"<svg>default</svg>",
             width=64,
-            link="http://localhost:8096",
+            link="http://nas:8096",
             alt="Jellyfin icon",
         )
 

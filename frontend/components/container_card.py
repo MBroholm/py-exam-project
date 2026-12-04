@@ -1,13 +1,32 @@
+from urllib.parse import urlsplit, urlunsplit
+
 import streamlit as st
 from api.client import fetch_icon_image, restart_container
 
 DEFAULT_ICON = "default.svg"
 
 
+def _build_container_url(browser_url, published_port):
+    browser = urlsplit(browser_url)
+    hostname = browser.hostname
+    if not browser.scheme or not hostname:
+        raise ValueError("Browser URL must include a scheme and hostname")
+    if ":" in hostname:
+        hostname = f"[{hostname}]"
+    return urlunsplit(
+        (browser.scheme, f"{hostname}:{published_port}", "", "", "")
+    )
+
+
 def render_container(container):
     name = container["name"]
     container_id = container["id"]
-    url = container["url"]
+    published_port = container["published_port"]
+    url = (
+        _build_container_url(st.context.url, published_port)
+        if published_port
+        else None
+    )
 
     with st.container(border=True):
         icon_column, actions_column = st.columns([5, 1])

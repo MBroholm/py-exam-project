@@ -26,7 +26,7 @@ class DockerService:
 
     def _to_container_summary(self, container):
         ports = []
-        url = None
+        published_port = None
 
         port_data = container.attrs.get("NetworkSettings", {}).get("Ports", {})
 
@@ -34,10 +34,8 @@ class DockerService:
             # Show container-side ports; launch links use the first published host port.
             ports.append(container_port)
 
-            if mappings and url is None:
-                host_port = mappings[0]["HostPort"]
-                # This assumes the browser is on the Docker host.
-                url = f"http://localhost:{host_port}"
+            if mappings and published_port is None:
+                published_port = mappings[0]["HostPort"]
 
         image_name = self._get_image_name(container)
         icon = self.icon_service.get_icon(image_name, container.name)
@@ -47,7 +45,7 @@ class DockerService:
             name=container.name,
             status=container.status,
             ports=ports,
-            url=url,
+            published_port=published_port,
             image=image_name,
             icon=icon,
         )

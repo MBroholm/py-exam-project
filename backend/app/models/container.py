@@ -1,12 +1,12 @@
 class Container:
     """Container summary shared by the Docker service and API."""
 
-    def __init__(self, id, name, status, ports, url, image, icon):
+    def __init__(self, id, name, status, ports, published_port, image, icon):
         self.id = id
         self.name = name
         self.status = status
         self.ports = ports
-        self.url = url
+        self.published_port = published_port
         self.image = image
         self.icon = icon
 
@@ -17,7 +17,7 @@ class Container:
             "name": self.name,
             "status": self.status,
             "ports": self.ports,
-            "url": self.url,
+            "published_port": self.published_port,
             "image": self.image,
             "icon": self.icon,
         }

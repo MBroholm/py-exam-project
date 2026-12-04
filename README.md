@@ -27,6 +27,12 @@ Log in to `ghcr.io` first if the packages are private. Custom icon data is
 stored in a `.user-data` directory beside the Compose file. Bundled defaults
 stay in the image and update when the image is updated.
 
+Container links use the scheme and hostname you used to open the dashboard,
+with each container's published host port. For example, opening the dashboard
+at `http://nas:8501` makes a container published on port `8080` link to
+`http://nas:8080`. The containers' published ports must be directly reachable
+from the browser; reverse-proxy routes may require separate configuration.
+
 ## Custom icons
 
 Image-based defaults are mapped in `backend/data/default_icons.json`. Keys are
