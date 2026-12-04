@@ -31,11 +31,10 @@ class IconService:
         # A container-specific choice takes precedence over its image default.
         try:
             custom_icon = self.get_custom_icon(container_name)
-        except FileNotFoundError as error:
-            logger.error(
-                "Configured icon for container %r is unavailable: %s; using the image default.",
+        except FileNotFoundError:
+            logger.exception(
+                "Configured icon for container %r is unavailable; using the image default.",
                 container_name,
-                error,
             )
             custom_icon = None
 
@@ -50,9 +49,7 @@ class IconService:
         default_icons = self.get_default_icons()
         icon = default_icons.get(image_name, DEFAULT_ICON)
         if not isinstance(icon, str):
-            raise ValueError(
-                f"Default icon for image {image_name!r} must be a string"
-            )
+            raise TypeError(f"Default icon for image {image_name!r} must be a string")
         return icon
 
     def get_default_icons(self):
@@ -64,7 +61,7 @@ class IconService:
             icons = json.load(file)
 
         if not isinstance(icons, dict):
-            raise ValueError(f"{self.default_icons_path} must contain a JSON object")
+            raise TypeError(f"{self.default_icons_path} must contain a JSON object")
 
         return icons
 
@@ -77,13 +74,13 @@ class IconService:
             icons = json.load(file)
 
         if not isinstance(icons, dict):
-            raise ValueError(f"{self.custom_icons_path} must contain a JSON object")
+            raise TypeError(f"{self.custom_icons_path} must contain a JSON object")
 
         icon_name = icons.get(container_name)
         if icon_name is None:
             return None
         if not isinstance(icon_name, str):
-            raise ValueError(f"Custom icon for {container_name!r} must be a filename")
+            raise TypeError(f"Custom icon for {container_name!r} must be a filename")
 
         # Accept only supported filenames, never arbitrary paths from the config.
         icon_path = Path(icon_name)
