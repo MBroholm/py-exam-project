@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import requests
 
-from api.client import ICON_REQUEST_TIMEOUT, fetch_icon_image, set_web_port
+from api.client import REQUEST_TIMEOUT, fetch_icon_image, set_web_port
 
 
 class TestFetchIconImage(unittest.TestCase):
@@ -28,7 +28,7 @@ class TestFetchIconImage(unittest.TestCase):
             result = fetch_icon_image("custom.svg")
 
         self.assertIsNone(result)
-        self.assertEqual(mock_get.call_args.kwargs["timeout"], ICON_REQUEST_TIMEOUT)
+        self.assertEqual(mock_get.call_args.kwargs["timeout"], REQUEST_TIMEOUT)
 
     @patch("api.client.requests.get")
     def test_fetch_icon_image_ShouldReturnNone_WhenResponseIsAnError(self, mock_get):
@@ -39,6 +39,7 @@ class TestFetchIconImage(unittest.TestCase):
 
         self.assertIsNone(result)
 
+    @patch("api.client.BASE_URL", "http://api.test")
     @patch("api.client.requests.put")
     def test_set_web_port_ShouldSendSelectedContainerPort(self, mock_put):
         mock_put.return_value.json.return_value = {"web_port": "8096/tcp"}
@@ -47,8 +48,9 @@ class TestFetchIconImage(unittest.TestCase):
 
         self.assertEqual(result, {"web_port": "8096/tcp"})
         mock_put.assert_called_once_with(
-            "http://127.0.0.1:5000/containers/abc123/web-port",
+            "http://api.test/containers/abc123/web-port",
             json={"port": "8096/tcp"},
+            timeout=REQUEST_TIMEOUT,
         )
         mock_put.return_value.raise_for_status.assert_called_once()
 

@@ -6,7 +6,7 @@ import requests
 
 # Compose uses service DNS here; local development falls back to loopback.
 BASE_URL = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
-ICON_REQUEST_TIMEOUT = (3.05, 10)
+REQUEST_TIMEOUT = (3.05, 10)
 logger = logging.getLogger(__name__)
 
 def get_containers():
@@ -26,7 +26,7 @@ def fetch_icon_image(icon):
     try:
         response = requests.get(
             f"{BASE_URL}/icons/{quote(icon_path, safe='/')}",
-            timeout=ICON_REQUEST_TIMEOUT,
+            timeout=REQUEST_TIMEOUT,
         )
         response.raise_for_status()
     except requests.RequestException as error:
@@ -53,6 +53,7 @@ def set_web_port(container_id, container_port):
     response = requests.put(
         f"{BASE_URL}/containers/{container_id}/web-port",
         json={"port": container_port},
+        timeout=REQUEST_TIMEOUT,
     )
     response.raise_for_status()
 

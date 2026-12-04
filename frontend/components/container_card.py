@@ -75,7 +75,11 @@ def render_container(container):
                         for port in web_ports
                     }
                     port_options = [None, *port_labels]
-                    selected_port = container.get("web_port")
+                    selected_port = (
+                        container.get("web_port")
+                        if container.get("web_port_source") == "override"
+                        else None
+                    )
                     selected_index = (
                         port_options.index(selected_port)
                         if selected_port in port_options

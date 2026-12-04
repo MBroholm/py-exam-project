@@ -68,9 +68,47 @@ class TestContainerCard(unittest.TestCase):
         mock_button.assert_any_call("Save web port", key="save-web-port-abc123")
         mock_button.assert_any_call("Restart", key="restart-abc123")
         mock_selectbox.assert_called_once()
+        self.assertIsNone(mock_selectbox.call_args.args[1][0])
+        self.assertEqual(mock_selectbox.call_args.kwargs["index"], 0)
         mock_markdown.assert_called_once_with("**Jellyfin**")
         mock_caption.assert_any_call("Ports: 8096/tcp")
         mock_caption.assert_any_call("running")
+
+    def test_render_container_ShouldInitializeWebPortSelection_BySource(self):
+        for source, expected_index in (
+            ("automatic", 0),
+            ("label", 0),
+            ("override", 1),
+        ):
+            with self.subTest(source=source):
+                self.container["web_port_source"] = source
+
+                with (
+                    patch("components.container_card.st.caption"),
+                    patch("components.container_card.st.markdown"),
+                    patch("components.container_card.st.button", return_value=False),
+                    patch(
+                        "components.container_card.st.selectbox",
+                        return_value=None,
+                    ) as mock_selectbox,
+                    patch("components.container_card.st.popover"),
+                    patch(
+                        "components.container_card.st.columns",
+                        return_value=self.columns,
+                    ),
+                    patch("components.container_card.st.container"),
+                    patch("components.container_card.st.image"),
+                    patch(
+                        "components.container_card.fetch_icon_image",
+                        return_value=b"<svg></svg>",
+                    ),
+                ):
+                    render_container(self.container)
+
+                self.assertEqual(
+                    mock_selectbox.call_args.kwargs["index"],
+                    expected_index,
+                )
 
     @patch("components.container_card.st.warning")
     @patch("components.container_card.st.caption")
