@@ -1,10 +1,9 @@
 import json
 import logging
-import os
 from pathlib import Path
 
-# Resolve data beside the backend package so behavior does not depend on cwd.
-DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+from app.config import DEFAULT_DATA_DIR, resolve_user_data_dir
+
 DEFAULT_ICON = "default.svg"
 CUSTOM_ICON_PREFIX = "custom/"
 ALLOWED_ICON_SUFFIXES = {".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
@@ -15,12 +14,7 @@ logger = logging.getLogger(__name__)
 class IconService:
     def __init__(self, data_dir=DEFAULT_DATA_DIR, user_data_dir=None):
         self.data_dir = Path(data_dir)
-        if user_data_dir is None:
-            user_data_dir = os.environ.get(
-                "USER_DATA_DIR",
-                str(self.data_dir),
-            )
-        self.user_data_dir = Path(user_data_dir).resolve()
+        self.user_data_dir = resolve_user_data_dir(self.data_dir, user_data_dir)
         self.icons_dir = self.data_dir / "icons"
         self.custom_icons_dir = self.user_data_dir / "icons"
         self.custom_icons_path = self.user_data_dir / "custom_icons.json"

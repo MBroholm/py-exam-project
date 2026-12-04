@@ -1,7 +1,7 @@
 from app.services.docker_service import DockerService
 from app.services.icon_service import CUSTOM_ICON_PREFIX, IconService
 from docker.errors import NotFound
-from flask import Blueprint, jsonify, send_from_directory
+from flask import Blueprint, jsonify, request, send_from_directory
 
 container_routes = Blueprint("containers", __name__)
 
@@ -53,3 +53,22 @@ def restart_container(container_id):
     # Match the lookup endpoint's response when the requested ID does not exist.
     except NotFound:
         return jsonify({"error": "Container not found"}), 404
+
+
+@container_routes.put("/containers/<container_id>/web-port")
+def set_web_port(container_id):
+    payload = request.get_json()
+    if not isinstance(payload, dict) or "port" not in payload:
+        return jsonify({"error": "Expected a JSON object with a port field"}), 400
+
+    container_port = payload["port"]
+    if container_port is not None and not isinstance(container_port, str):
+        return jsonify({"error": "Port must be a string or null"}), 400
+
+    try:
+        docker_service.set_web_port(container_id, container_port)
+        return jsonify({"web_port": container_port})
+    except NotFound:
+        return jsonify({"error": "Container not found"}), 404
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400

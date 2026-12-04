@@ -12,6 +12,11 @@ class TestContainerCard(unittest.TestCase):
             "status": "running",
             "ports": ["8096/tcp"],
             "published_port": "8096",
+            "web_ports": [
+                {"container_port": "8096/tcp", "published_port": "8096"}
+            ],
+            "web_port": "8096/tcp",
+            "web_port_source": "automatic",
             "icon": "jellyfin.svg",
         }
         self.container = container
@@ -24,6 +29,7 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.caption")
     @patch("components.container_card.st.markdown")
     @patch("components.container_card.st.button", return_value=False)
+    @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.st.popover")
     @patch("components.container_card.st.columns")
     @patch("components.container_card.st.container")
@@ -36,6 +42,7 @@ class TestContainerCard(unittest.TestCase):
         mock_container,
         mock_columns,
         mock_popover,
+        mock_selectbox,
         mock_button,
         mock_markdown,
         mock_caption,
@@ -57,7 +64,10 @@ class TestContainerCard(unittest.TestCase):
             help="Actions for Jellyfin",
             key="actions-abc123",
         )
-        mock_button.assert_called_once_with("Restart", key="restart-abc123")
+        self.assertEqual(mock_button.call_count, 2)
+        mock_button.assert_any_call("Save web port", key="save-web-port-abc123")
+        mock_button.assert_any_call("Restart", key="restart-abc123")
+        mock_selectbox.assert_called_once()
         mock_markdown.assert_called_once_with("**Jellyfin**")
         mock_caption.assert_any_call("Ports: 8096/tcp")
         mock_caption.assert_any_call("running")
@@ -102,7 +112,8 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.success")
     @patch("components.container_card.st.image")
     @patch("components.container_card.restart_container")
-    @patch("components.container_card.st.button", return_value=True)
+    @patch("components.container_card.st.button", side_effect=[False, True])
+    @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.st.popover")
     @patch("components.container_card.st.columns")
     @patch("components.container_card.st.container")
@@ -113,6 +124,7 @@ class TestContainerCard(unittest.TestCase):
         mock_container,
         mock_columns,
         mock_popover,
+        mock_selectbox,
         mock_button,
         mock_restart_container,
         mock_image,
@@ -126,6 +138,69 @@ class TestContainerCard(unittest.TestCase):
 
         mock_restart_container.assert_called_once_with("abc123")
         mock_success.assert_called_once_with("Jellyfin restarted")
+
+    @patch("components.container_card.st.rerun")
+    @patch("components.container_card.st.caption")
+    @patch("components.container_card.st.markdown")
+    @patch("components.container_card.st.success")
+    @patch("components.container_card.st.button", side_effect=[True, False])
+    @patch("components.container_card.st.selectbox", return_value="8096/tcp")
+    @patch("components.container_card.set_web_port")
+    @patch("components.container_card.st.popover")
+    @patch("components.container_card.st.columns")
+    @patch("components.container_card.st.container")
+    @patch("components.container_card.st.image")
+    @patch("components.container_card.fetch_icon_image", return_value=b"<svg></svg>")
+    def test_render_container_ShouldSaveSelectedWebPort_WhenSaveIsClicked(
+        self,
+        mock_fetch_icon,
+        mock_image,
+        mock_container,
+        mock_columns,
+        mock_popover,
+        mock_set_web_port,
+        mock_selectbox,
+        mock_button,
+        mock_success,
+        mock_markdown,
+        mock_caption,
+        mock_rerun,
+    ):
+        mock_columns.return_value = self.columns
+
+        render_container(self.container)
+
+        mock_set_web_port.assert_called_once_with("abc123", "8096/tcp")
+        mock_success.assert_called_once_with("Web port saved")
+        mock_rerun.assert_called_once()
+
+    def test_render_container_ShouldExplainAmbiguousPorts_WhenSeveralArePublished(self):
+        self.container["published_port"] = None
+        self.container["web_ports"].append(
+            {"container_port": "8000/tcp", "published_port": "8000"}
+        )
+        self.container["web_port"] = None
+        self.container["web_port_source"] = "ambiguous"
+
+        with (
+            patch("components.container_card.st.caption") as mock_caption,
+            patch("components.container_card.st.markdown"),
+            patch("components.container_card.st.button", return_value=False),
+            patch("components.container_card.st.selectbox", return_value=None),
+            patch("components.container_card.st.popover"),
+            patch("components.container_card.st.columns", return_value=self.columns),
+            patch("components.container_card.st.container"),
+            patch("components.container_card.st.image"),
+            patch(
+                "components.container_card.fetch_icon_image",
+                return_value=b"<svg></svg>",
+            ),
+        ):
+            render_container(self.container)
+
+        mock_caption.assert_any_call(
+            "Multiple published TCP ports; choose the web interface."
+        )
 
 
 if __name__ == "__main__":

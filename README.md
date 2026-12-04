@@ -23,15 +23,34 @@ docker compose -f compose.prod.yml up -d
 
 The Compose file defaults to the `latest` images. To run a published release
 tag instead, set `IMAGE_TAG` for both commands, for example `IMAGE_TAG=v1.0.0`.
-Log in to `ghcr.io` first if the packages are private. Custom icon data is
-stored in a `.user-data` directory beside the Compose file. Bundled defaults
-stay in the image and update when the image is updated.
+Log in to `ghcr.io` first if the packages are private. Custom icon data and
+web-port selections are stored in a `.user-data` directory beside the Compose
+file. Bundled defaults stay in the image and update when the image is updated.
 
 Container links use the scheme and hostname you used to open the dashboard,
 with each container's published host port. For example, opening the dashboard
 at `http://nas:8501` makes a container published on port `8080` link to
 `http://nas:8080`. The containers' published ports must be directly reachable
 from the browser; reverse-proxy routes may require separate configuration.
+
+When a container publishes more than one TCP port, choose its web interface
+from the container card's actions menu. The selection is saved in
+`.user-data/web_ports.json` by container name and takes precedence over the
+container label `io.github.mbroholm.py-exam-project.web-port`. Set that label
+on the service in Compose to a container-side port and protocol such as
+`8096/tcp` to declare a default:
+
+```yaml
+services:
+  jellyfin:
+    labels:
+      io.github.mbroholm.py-exam-project.web-port: "8096/tcp"
+```
+
+Without an app selection or label, Lab-Portal automatically links only when
+exactly one published TCP port is available; it does not guess among multiple
+ports. Selecting **Automatic** clears the app selection and returns to that
+label/automatic behavior.
 
 ## Custom icons
 

@@ -1,7 +1,8 @@
 from urllib.parse import urlsplit, urlunsplit
 
+import requests
 import streamlit as st
-from api.client import fetch_icon_image, restart_container
+from api.client import fetch_icon_image, restart_container, set_web_port
 
 DEFAULT_ICON = "default.svg"
 
@@ -59,6 +60,44 @@ def render_container(container):
             ):
                 if container["ports"]:
                     st.caption(f"Ports: {', '.join(container['ports'])}")
+
+                web_ports = container.get("web_ports", [])
+                if web_ports:
+                    if container.get("web_port_source") == "ambiguous":
+                        st.caption(
+                            "Multiple published TCP ports; choose the web interface."
+                        )
+
+                    port_labels = {
+                        port["container_port"]: (
+                            f'{port["container_port"]} → host:{port["published_port"]}'
+                        )
+                        for port in web_ports
+                    }
+                    port_options = [None, *port_labels]
+                    selected_port = container.get("web_port")
+                    selected_index = (
+                        port_options.index(selected_port)
+                        if selected_port in port_options
+                        else 0
+                    )
+                    chosen_port = st.selectbox(
+                        "Web interface",
+                        port_options,
+                        index=selected_index,
+                        format_func=lambda port: (
+                            "Automatic" if port is None else port_labels[port]
+                        ),
+                        key=f"web-port-choice-{container_id}",
+                    )
+                    if st.button("Save web port", key=f"save-web-port-{container_id}"):
+                        try:
+                            set_web_port(container_id, chosen_port)
+                        except requests.RequestException as error:
+                            st.error(f"Could not save web port: {error}")
+                        else:
+                            st.success("Web port saved")
+                            st.rerun()
 
                 if st.button("Restart", key=f"restart-{container_id}"):
                     restart_container(container_id)

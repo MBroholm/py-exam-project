@@ -1,7 +1,14 @@
+import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
-from app.services.docker_service import DASHBOARD_EXCLUDE_LABEL, DockerService
+from app.services.docker_service import (
+    DASHBOARD_EXCLUDE_LABEL,
+    WEB_PORT_LABEL,
+    DockerService,
+)
 
 
 class TestDockerService(unittest.TestCase):
@@ -28,6 +35,8 @@ class TestDockerService(unittest.TestCase):
         docker_client_patcher.start()
 
         self.service = DockerService()
+        self.service.web_port_service = Mock()
+        self.service.web_port_service.get_port.return_value = None
         self.service.icon_service = Mock()
         self.service.icon_service.get_icon.return_value = "🐳"
 
@@ -56,6 +65,15 @@ class TestDockerService(unittest.TestCase):
         self.assertEqual(result.image, "nginx:latest")
         self.docker_client.containers.get.assert_called_once_with("abc123")
 
+    def test_init_ShouldShareConfiguredUserDataDirectory_BetweenServices(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch.dict(os.environ, {"USER_DATA_DIR": temp_dir}):
+                service = DockerService()
+
+        expected_dir = Path(temp_dir).resolve()
+        self.assertEqual(service.icon_service.user_data_dir, expected_dir)
+        self.assertEqual(service.web_port_service.user_data_dir, expected_dir)
+
     def test_get_container_summaries_ShouldMatchPortsAndPublishedPort_WhenPortsAreMapped(self):
         self.container.attrs["NetworkSettings"]["Ports"] = {
             "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
@@ -68,6 +86,82 @@ class TestDockerService(unittest.TestCase):
         for result in (list_result, detail_result):
             self.assertEqual(result.ports, ["80/tcp", "443/tcp"])
             self.assertEqual(result.published_port, "8080")
+            self.assertEqual(result.web_port, "80/tcp")
+            self.assertEqual(result.web_port_source, "automatic")
+
+    def test_get_container_ShouldUseLabel_WhenMultipleTcpPortsArePublished(self):
+        self.container.attrs["NetworkSettings"]["Ports"] = {
+            "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
+            "443/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8443"}],
+            "53/udp": [{"HostIp": "0.0.0.0", "HostPort": "53"}],
+        }
+        self.container.labels[WEB_PORT_LABEL] = "443/tcp"
+
+        result = self.service.get_container("abc123")
+
+        self.assertEqual(result.web_port, "443/tcp")
+        self.assertEqual(result.published_port, "8443")
+        self.assertEqual(result.web_port_source, "label")
+        self.assertEqual(
+            result.web_ports,
+            [
+                {"container_port": "80/tcp", "published_port": "8080"},
+                {"container_port": "443/tcp", "published_port": "8443"},
+            ],
+        )
+
+    def test_get_container_ShouldPreferStoredOverride_WhenLabelIsPresent(self):
+        self.container.attrs["NetworkSettings"]["Ports"] = {
+            "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
+            "443/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8443"}],
+        }
+        self.container.labels[WEB_PORT_LABEL] = "80/tcp"
+        self.service.web_port_service.get_port.return_value = "443/tcp"
+
+        result = self.service.get_container("abc123")
+
+        self.assertEqual(result.web_port, "443/tcp")
+        self.assertEqual(result.published_port, "8443")
+        self.assertEqual(result.web_port_source, "override")
+
+    def test_get_container_ShouldNotGuess_WhenMultiplePortsHaveNoSelection(self):
+        self.container.attrs["NetworkSettings"]["Ports"] = {
+            "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
+            "443/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8443"}],
+        }
+
+        result = self.service.get_container("abc123")
+
+        self.assertIsNone(result.web_port)
+        self.assertIsNone(result.published_port)
+        self.assertEqual(result.web_port_source, "ambiguous")
+
+    def test_set_web_port_ShouldPersistPublishedTcpPort_WhenSelectionIsValid(self):
+        self.container.attrs["NetworkSettings"]["Ports"] = {
+            "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
+            "53/udp": [{"HostIp": "0.0.0.0", "HostPort": "53"}],
+        }
+
+        result = self.service.set_web_port("abc123", "80/tcp")
+
+        self.assertEqual(result, "80/tcp")
+        self.service.web_port_service.set_port.assert_called_once_with(
+            "nginx",
+            "80/tcp",
+        )
+
+    def test_set_web_port_ShouldRejectUnpublishedOrUdpPort_WhenSelectionIsInvalid(self):
+        self.container.attrs["NetworkSettings"]["Ports"] = {
+            "80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}],
+            "53/udp": [{"HostIp": "0.0.0.0", "HostPort": "53"}],
+        }
+
+        for port in ("443/tcp", "53/udp"):
+            with self.subTest(port=port):
+                with self.assertRaises(ValueError):
+                    self.service.set_web_port("abc123", port)
+
+        self.service.web_port_service.set_port.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import requests
 
-from api.client import ICON_REQUEST_TIMEOUT, fetch_icon_image
+from api.client import ICON_REQUEST_TIMEOUT, fetch_icon_image, set_web_port
 
 
 class TestFetchIconImage(unittest.TestCase):
@@ -38,6 +38,19 @@ class TestFetchIconImage(unittest.TestCase):
             result = fetch_icon_image("custom.svg")
 
         self.assertIsNone(result)
+
+    @patch("api.client.requests.put")
+    def test_set_web_port_ShouldSendSelectedContainerPort(self, mock_put):
+        mock_put.return_value.json.return_value = {"web_port": "8096/tcp"}
+
+        result = set_web_port("abc123", "8096/tcp")
+
+        self.assertEqual(result, {"web_port": "8096/tcp"})
+        mock_put.assert_called_once_with(
+            "http://127.0.0.1:5000/containers/abc123/web-port",
+            json={"port": "8096/tcp"},
+        )
+        mock_put.return_value.raise_for_status.assert_called_once()
 
 
 if __name__ == "__main__":

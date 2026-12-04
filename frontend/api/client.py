@@ -47,3 +47,13 @@ def restart_container(container_id):
     response.raise_for_status()
 
     return response.json()
+
+
+def set_web_port(container_id, container_port):
+    response = requests.put(
+        f"{BASE_URL}/containers/{container_id}/web-port",
+        json={"port": container_port},
+    )
+    response.raise_for_status()
+
+    return response.json()

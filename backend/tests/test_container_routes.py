@@ -1,0 +1,57 @@
+import unittest
+from unittest.mock import patch
+
+from app import create_app
+from app.routes import containers as container_routes
+
+
+class TestWebPortRoute(unittest.TestCase):
+    def setUp(self):
+        self.client = create_app().test_client()
+
+    @patch.object(container_routes.docker_service, "set_web_port")
+    def test_set_web_port_ShouldPersistSelection_WhenPortIsValid(self, mock_set_port):
+        response = self.client.put(
+            "/containers/abc123/web-port",
+            json={"port": "8096/tcp"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"web_port": "8096/tcp"})
+        mock_set_port.assert_called_once_with("abc123", "8096/tcp")
+
+    @patch.object(container_routes.docker_service, "set_web_port")
+    def test_set_web_port_ShouldClearSelection_WhenPortIsNull(self, mock_set_port):
+        response = self.client.put(
+            "/containers/abc123/web-port",
+            json={"port": None},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"web_port": None})
+        mock_set_port.assert_called_once_with("abc123", None)
+
+    def test_set_web_port_ShouldRejectMalformedPayload_WhenPortFieldIsMissing(self):
+        response = self.client.put("/containers/abc123/web-port", json={})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("port field", response.json["error"])
+
+    @patch.object(
+        container_routes.docker_service,
+        "set_web_port",
+        side_effect=ValueError("Web port must be a published TCP container port"),
+    )
+    def test_set_web_port_ShouldRejectUnpublishedPort(self, mock_set_port):
+        response = self.client.put(
+            "/containers/abc123/web-port",
+            json={"port": "8080/tcp"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("published TCP", response.json["error"])
+        mock_set_port.assert_called_once_with("abc123", "8080/tcp")
+
+
+if __name__ == "__main__":
+    unittest.main()
