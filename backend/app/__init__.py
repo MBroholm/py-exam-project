@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask
 
 from app.routes.containers import container_routes
@@ -6,6 +8,7 @@ from app.routes.containers import container_routes
 def create_app():
     """Create the Flask application and register its routes."""
     app = Flask(__name__, static_folder="static")
+    app.config["API_KEY"] = os.environ.get("API_KEY", "")
 
     app.register_blueprint(container_routes)
 

@@ -7,7 +7,10 @@ from app.routes import containers as container_routes
 
 class TestWebPortRoute(unittest.TestCase):
     def setUp(self):
-        self.client = create_app().test_client()
+        app = create_app()
+        app.config["API_KEY"] = "test-api-key"
+        self.client = app.test_client()
+        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
 
     @patch.object(container_routes.docker_service, "set_web_port")
     def test_set_web_port_ShouldPersistSelection_WhenPortIsValid(self, mock_set_port):
@@ -55,7 +58,10 @@ class TestWebPortRoute(unittest.TestCase):
 
 class TestWebPathRoute(unittest.TestCase):
     def setUp(self):
-        self.client = create_app().test_client()
+        app = create_app()
+        app.config["API_KEY"] = "test-api-key"
+        self.client = app.test_client()
+        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
 
     @patch.object(
         container_routes.docker_service,

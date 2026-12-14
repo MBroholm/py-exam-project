@@ -24,9 +24,17 @@ class TestIconFileRoute(unittest.TestCase):
             default_response = None
             custom_response = None
             try:
-                client = create_app().test_client()
-                default_response = client.get("/icons/shared.svg")
-                custom_response = client.get("/icons/custom/shared.svg")
+                app = create_app()
+                app.config["API_KEY"] = "test-api-key"
+                client = app.test_client()
+                default_response = client.get(
+                    "/icons/shared.svg",
+                    headers={"X-API-Key": "test-api-key"},
+                )
+                custom_response = client.get(
+                    "/icons/custom/shared.svg",
+                    headers={"X-API-Key": "test-api-key"},
+                )
 
                 self.assertEqual(default_response.status_code, 200)
                 self.assertEqual(default_response.data, b"<svg>default</svg>")

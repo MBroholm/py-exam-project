@@ -11,6 +11,7 @@ services:
 
     environment:
       USER_DATA_DIR: /app/user-data
+      API_KEY: "${API_KEY:?Set API_KEY in .env}"
 
     ports:
       - "5000:5000"
@@ -37,6 +38,7 @@ services:
 
     environment:
       API_URL: http://api:5000
+      API_KEY: "${API_KEY:?Set API_KEY in .env}"
 
     depends_on:
       - api

@@ -1,3 +1,4 @@
+import os
 import unittest
 from unittest.mock import patch
 
@@ -6,38 +7,56 @@ import requests
 from api.client import (
     REQUEST_TIMEOUT,
     fetch_icon_image,
+    get_containers,
     set_web_path,
     set_web_port,
 )
 
 
 class TestFetchIconImage(unittest.TestCase):
-    @patch("api.client.requests.get")
-    def test_fetch_icon_image_ShouldPreserveCustomPathNamespace(self, mock_get):
-        mock_get.return_value.headers = {"Content-Type": "image/svg+xml"}
-        mock_get.return_value.text = "<svg></svg>"
+    def setUp(self):
+        self.api_key_patch = patch.dict(os.environ, {"API_KEY": "test-api-key"})
+        self.api_key_patch.start()
+
+    def tearDown(self):
+        self.api_key_patch.stop()
+
+    @patch("api.client.http_client.request")
+    def test_fetch_icon_image_ShouldPreserveCustomPathNamespaceAndApiKey(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.headers = {"Content-Type": "image/svg+xml"}
+        mock_request.return_value.text = "<svg></svg>"
 
         result = fetch_icon_image("custom/custom.svg")
 
         self.assertEqual(result, "<svg></svg>")
         self.assertTrue(
-            mock_get.call_args.args[0].endswith("/icons/custom/custom.svg")
+            mock_request.call_args.args[1].endswith("/icons/custom/custom.svg")
+        )
+        self.assertEqual(
+            mock_request.call_args.kwargs["headers"]["X-API-Key"],
+            "test-api-key",
         )
 
-    @patch("api.client.requests.get", side_effect=requests.Timeout)
+    @patch("api.client.http_client.request", side_effect=requests.Timeout)
     def test_fetch_icon_image_ShouldReturnNoneAndUseFiniteTimeout_WhenRequestTimesOut(
         self,
-        mock_get,
+        mock_request,
     ):
         with self.assertLogs("api.client", level="WARNING"):
             result = fetch_icon_image("custom.svg")
 
         self.assertIsNone(result)
-        self.assertEqual(mock_get.call_args.kwargs["timeout"], REQUEST_TIMEOUT)
+        self.assertEqual(mock_request.call_args.kwargs["timeout"], REQUEST_TIMEOUT)
 
-    @patch("api.client.requests.get")
-    def test_fetch_icon_image_ShouldReturnNone_WhenResponseIsAnError(self, mock_get):
-        mock_get.return_value.raise_for_status.side_effect = requests.HTTPError
+    @patch("api.client.http_client.request")
+    def test_fetch_icon_image_ShouldReturnNone_WhenResponseIsAnError(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.raise_for_status.side_effect = requests.HTTPError
 
         with self.assertLogs("api.client", level="WARNING"):
             result = fetch_icon_image("custom.svg")
@@ -45,34 +64,46 @@ class TestFetchIconImage(unittest.TestCase):
         self.assertIsNone(result)
 
     @patch("api.client.BASE_URL", "http://api.test")
-    @patch("api.client.requests.put")
-    def test_set_web_port_ShouldSendSelectedContainerPort(self, mock_put):
-        mock_put.return_value.json.return_value = {"web_port": "8096/tcp"}
+    @patch("api.client.http_client.request")
+    def test_set_web_port_ShouldSendSelectedContainerPortAndApiKey(self, mock_request):
+        mock_request.return_value.json.return_value = {"web_port": "8096/tcp"}
 
         result = set_web_port("abc123", "8096/tcp")
 
         self.assertEqual(result, {"web_port": "8096/tcp"})
-        mock_put.assert_called_once_with(
+        mock_request.assert_called_once_with(
+            "PUT",
             "http://api.test/containers/abc123/web-port",
             json={"port": "8096/tcp"},
             timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
         )
-        mock_put.return_value.raise_for_status.assert_called_once()
+        mock_request.return_value.raise_for_status.assert_called_once()
 
     @patch("api.client.BASE_URL", "http://api.test")
-    @patch("api.client.requests.put")
-    def test_set_web_path_ShouldSendPathAndFiniteTimeout(self, mock_put):
-        mock_put.return_value.json.return_value = {"web_path": "/admin/"}
+    @patch("api.client.http_client.request")
+    def test_set_web_path_ShouldSendPathAndFiniteTimeout(self, mock_request):
+        mock_request.return_value.json.return_value = {"web_path": "/admin/"}
 
         result = set_web_path("abc123", "/admin/")
 
         self.assertEqual(result, {"web_path": "/admin/"})
-        mock_put.assert_called_once_with(
+        mock_request.assert_called_once_with(
+            "PUT",
             "http://api.test/containers/abc123/web-path",
             json={"path": "/admin/"},
             timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
         )
-        mock_put.return_value.raise_for_status.assert_called_once()
+        mock_request.return_value.raise_for_status.assert_called_once()
+
+    @patch("api.client.http_client.request")
+    def test_get_containers_ShouldRequireApiKey_WhenKeyIsMissing(self, mock_request):
+        with patch.dict(os.environ, {"API_KEY": ""}):
+            with self.assertRaisesRegex(RuntimeError, "API_KEY"):
+                get_containers()
+
+        mock_request.assert_not_called()
 
 
 if __name__ == "__main__":

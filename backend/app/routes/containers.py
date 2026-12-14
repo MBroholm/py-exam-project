@@ -1,13 +1,26 @@
+import hmac
+
 from app.services.docker_service import DockerService
 from app.services.icon_service import CUSTOM_ICON_PREFIX, IconService
 from docker.errors import NotFound
-from flask import Blueprint, jsonify, request, send_from_directory
+from flask import Blueprint, current_app, jsonify, request, send_from_directory
 
 container_routes = Blueprint("containers", __name__)
 
 # Reuse the Docker client and icon paths across API requests.
 docker_service = DockerService()
 icon_service = IconService()
+
+
+@container_routes.before_request
+def require_api_key():
+    api_key = current_app.config.get("API_KEY", "")
+    provided_key = request.headers.get("X-API-Key", "")
+    if not api_key or not hmac.compare_digest(
+        provided_key.encode("utf-8"),
+        api_key.encode("utf-8"),
+    ):
+        return jsonify({"error": "Valid API key required"}), 401
 
 
 @container_routes.get("/icons/<path:icon_name>")

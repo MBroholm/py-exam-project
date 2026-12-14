@@ -8,12 +8,21 @@ import requests
 BASE_URL = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
 REQUEST_TIMEOUT = (3.05, 10)
 logger = logging.getLogger(__name__)
+http_client = requests.Session()
+
+
+def _request(method, url, **kwargs):
+    api_key = os.environ.get("API_KEY")
+    if not api_key:
+        raise RuntimeError("API_KEY is missing from the environment")
+
+    headers = dict(kwargs.pop("headers", None) or {})
+    headers["X-API-Key"] = api_key
+    return http_client.request(method, url, headers=headers, **kwargs)
+
 
 def get_containers():
-
-    response = requests.get(
-        f"{BASE_URL}/containers"
-    )
+    response = _request("GET", f"{BASE_URL}/containers")
 
     response.raise_for_status()
 
@@ -24,7 +33,8 @@ def fetch_icon_image(icon):
     icon_path = icon
     # Preserve the custom/default namespace while escaping the filename.
     try:
-        response = requests.get(
+        response = _request(
+            "GET",
             f"{BASE_URL}/icons/{quote(icon_path, safe='/')}",
             timeout=REQUEST_TIMEOUT,
         )
@@ -39,10 +49,7 @@ def fetch_icon_image(icon):
 
 
 def restart_container(container_id):
-
-    response = requests.post(
-        f"{BASE_URL}/containers/{container_id}/restart"
-    )
+    response = _request("POST", f"{BASE_URL}/containers/{container_id}/restart")
 
     response.raise_for_status()
 
@@ -50,7 +57,8 @@ def restart_container(container_id):
 
 
 def set_web_port(container_id, container_port):
-    response = requests.put(
+    response = _request(
+        "PUT",
         f"{BASE_URL}/containers/{container_id}/web-port",
         json={"port": container_port},
         timeout=REQUEST_TIMEOUT,
@@ -61,7 +69,8 @@ def set_web_port(container_id, container_port):
 
 
 def set_web_path(container_id, path):
-    response = requests.put(
+    response = _request(
+        "PUT",
         f"{BASE_URL}/containers/{container_id}/web-path",
         json={"path": path},
         timeout=REQUEST_TIMEOUT,
