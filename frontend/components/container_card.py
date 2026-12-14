@@ -123,3 +123,4 @@ def render_container(container):
                 if st.button("Restart", key=f"restart-{container_id}"):
                     restart_container(container_id)
                     st.success(f"{name} restarted")
+                    st.rerun()

@@ -188,10 +188,12 @@ class TestContainerCard(unittest.TestCase):
     ):
         mock_columns.return_value = self.columns
 
-        render_container(self.container)
+        with patch("components.container_card.st.rerun") as mock_rerun:
+            render_container(self.container)
 
         mock_restart_container.assert_called_once_with("abc123")
         mock_success.assert_called_once_with("Jellyfin restarted")
+        mock_rerun.assert_called_once()
 
     @patch("components.container_card.st.rerun")
     @patch("components.container_card.st.caption")
