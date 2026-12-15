@@ -48,6 +48,29 @@ def fetch_icon_image(icon):
     return response.content
 
 
+def upload_container_icon(container_id, filename, content):
+    response = _request(
+        "PUT",
+        f"{BASE_URL}/containers/{container_id}/icon",
+        files={"icon": (filename, content)},
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()
+
+
+def clear_container_icon(container_id):
+    response = _request(
+        "DELETE",
+        f"{BASE_URL}/containers/{container_id}/icon",
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()
+
+
 def restart_container(container_id):
     response = _request("POST", f"{BASE_URL}/containers/{container_id}/restart")
 

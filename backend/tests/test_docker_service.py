@@ -79,6 +79,27 @@ class TestDockerService(unittest.TestCase):
             True,
         )
 
+    def test_set_custom_icon_ShouldUseContainerName_WhenContainerExists(self):
+        self.service.icon_service.set_custom_icon.return_value = "custom/icon.png"
+
+        result = self.service.set_custom_icon(
+            "abc123",
+            "icon.png",
+            b"image",
+        )
+
+        self.assertEqual(result, "custom/icon.png")
+        self.service.icon_service.set_custom_icon.assert_called_once_with(
+            "nginx",
+            "icon.png",
+            b"image",
+        )
+
+    def test_clear_custom_icon_ShouldUseContainerName_WhenContainerExists(self):
+        self.service.clear_custom_icon("abc123")
+
+        self.service.icon_service.clear_custom_icon.assert_called_once_with("nginx")
+
     def test_init_ShouldShareConfiguredUserDataDirectory_BetweenServices(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch.dict(os.environ, {"USER_DATA_DIR": temp_dir}):

@@ -30,6 +30,12 @@ class TestContainerCard(unittest.TestCase):
         self.addCleanup(text_input_patcher.stop)
         self.text_input = text_input_patcher.start()
         self.text_input.return_value = "/"
+        file_uploader_patcher = patch(
+            "components.container_card.st.file_uploader",
+            return_value=None,
+        )
+        self.addCleanup(file_uploader_patcher.stop)
+        self.file_uploader = file_uploader_patcher.start()
 
     def test_build_container_url_ShouldAppendCustomPath_AndKeepRootDefault(self):
         self.assertEqual(
@@ -374,6 +380,83 @@ class TestContainerCard(unittest.TestCase):
                 )
                 mock_success.assert_called_once()
                 mock_rerun.assert_called_once()
+
+    def test_render_container_ShouldUploadCustomIcon_WhenUploadIsClicked(self):
+        uploaded_icon = MagicMock()
+        uploaded_icon.name = "icon.png"
+        uploaded_icon.getvalue.return_value = b"\x89PNG\r\n\x1a\nicon"
+        self.file_uploader.return_value = uploaded_icon
+
+        with (
+            patch("components.container_card.st.caption"),
+            patch("components.container_card.st.markdown"),
+            patch(
+                "components.container_card.st.button",
+                side_effect=[True, False, False, False, False],
+            ) as mock_button,
+            patch("components.container_card.st.selectbox"),
+            patch(
+                "components.container_card.upload_container_icon"
+            ) as mock_upload,
+            patch("components.container_card.st.popover"),
+            patch("components.container_card.st.columns", return_value=self.columns),
+            patch("components.container_card.st.container"),
+            patch("components.container_card.st.image"),
+            patch("components.container_card.st.success") as mock_success,
+            patch("components.container_card.st.rerun") as mock_rerun,
+            patch(
+                "components.container_card.fetch_icon_image",
+                return_value=b"<svg></svg>",
+            ),
+        ):
+            render_container(self.container)
+
+        mock_upload.assert_called_once_with(
+            "abc123",
+            "icon.png",
+            b"\x89PNG\r\n\x1a\nicon",
+        )
+        mock_button.assert_any_call("Upload icon", key="upload-icon-abc123")
+        self.file_uploader.assert_called_once_with(
+            "Custom icon",
+            type=["gif", "jpg", "jpeg", "png", "webp"],
+            max_upload_size=2,
+            key="custom-icon-upload-abc123",
+        )
+        mock_success.assert_called_once_with("Custom icon saved")
+        mock_rerun.assert_called_once()
+
+    def test_render_container_ShouldRestoreDefaultIcon_WhenResetIsClicked(self):
+        self.container["icon"] = "custom/uploaded-icon.png"
+
+        with (
+            patch("components.container_card.st.caption"),
+            patch("components.container_card.st.markdown"),
+            patch(
+                "components.container_card.st.button",
+                side_effect=[True, False, False, False, False],
+            ) as mock_button,
+            patch("components.container_card.st.selectbox"),
+            patch(
+                "components.container_card.clear_container_icon"
+            ) as mock_clear_icon,
+            patch("components.container_card.st.popover"),
+            patch("components.container_card.st.columns", return_value=self.columns),
+            patch("components.container_card.st.container"),
+            patch("components.container_card.st.image"),
+            patch("components.container_card.st.success") as mock_success,
+            patch("components.container_card.st.rerun") as mock_rerun,
+            patch(
+                "components.container_card.fetch_icon_image",
+                return_value=b"<svg></svg>",
+            ),
+        ):
+            render_container(self.container)
+
+        mock_clear_icon.assert_called_once_with("abc123")
+        mock_button.assert_any_call("Use default icon", key="clear-icon-abc123")
+        mock_success.assert_called_once_with("Default icon restored")
+        mock_rerun.assert_called_once()
 
 
 if __name__ == "__main__":

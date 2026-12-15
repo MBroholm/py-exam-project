@@ -83,8 +83,13 @@ hidden containers. These preferences are saved by container name in
 Image-based defaults are mapped in `backend/data/default_icons.json`. Keys are
 normalized Docker image names, and values are icon filenames. The
 generic fallback icon is `backend/data/icons/default.svg`.
-For either Compose setup, place a custom PNG, JPEG, GIF, SVG, or WebP file in
-`.user-data/icons/` and map the container name to that filename in
+For either Compose setup, upload a PNG, JPEG, GIF, or WebP icon from a
+container card's actions menu. Uploads are limited to 2 MiB and saved under
+`.user-data/icons/`; use **Use default icon** in the same menu to remove an
+uploaded override.
+
+You can also configure an icon manually by placing a supported file in
+`.user-data/icons/` and mapping its filename to a container name in
 `.user-data/custom_icons.json`, for example:
 
 ```json
@@ -93,9 +98,7 @@ For either Compose setup, place a custom PNG, JPEG, GIF, SVG, or WebP file in
 }
 ```
 
-Custom icon mappings are file-based for now. Both Compose setups persist custom
-data in `.user-data`; managing custom icons through the app is not implemented
-yet, but an API endpoint is planned.
+Both Compose setups persist custom icon files and mappings in `.user-data`.
 
 The icon catalog and custom mapping are read on each lookup, so changes take
 effect after the dashboard reruns without rebuilding or restarting the services.

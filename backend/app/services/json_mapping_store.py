@@ -15,6 +15,11 @@ class JsonMappingStore:
         with self._lock:
             return self._load().get(key, default)
 
+    def get_all(self):
+        """Return a validated snapshot of the mapping."""
+        with self._lock:
+            return self._load()
+
     def set(self, key, value):
         with self._lock:
             mapping = self._load()

@@ -6,11 +6,13 @@ import requests
 
 from api.client import (
     REQUEST_TIMEOUT,
+    clear_container_icon,
     fetch_icon_image,
     get_containers,
     set_container_hidden,
     set_web_path,
     set_web_port,
+    upload_container_icon,
 )
 
 
@@ -113,6 +115,41 @@ class TestFetchIconImage(unittest.TestCase):
             "PUT",
             "http://api.test/containers/abc123/hidden",
             json={"hidden": True},
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_upload_container_icon_ShouldSendMultipartFileAndFiniteTimeout(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.json.return_value = {"icon": "custom/icon.png"}
+        content = b"\x89PNG\r\n\x1a\nicon"
+
+        result = upload_container_icon("abc123", "icon.png", content)
+
+        self.assertEqual(result, {"icon": "custom/icon.png"})
+        mock_request.assert_called_once_with(
+            "PUT",
+            "http://api.test/containers/abc123/icon",
+            files={"icon": ("icon.png", content)},
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_clear_container_icon_ShouldSendDeleteRequest(self, mock_request):
+        mock_request.return_value.json.return_value = {"icon": None}
+
+        result = clear_container_icon("abc123")
+
+        self.assertEqual(result, {"icon": None})
+        mock_request.assert_called_once_with(
+            "DELETE",
+            "http://api.test/containers/abc123/icon",
             timeout=REQUEST_TIMEOUT,
             headers={"X-API-Key": "test-api-key"},
         )

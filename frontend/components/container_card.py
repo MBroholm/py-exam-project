@@ -3,11 +3,13 @@ from urllib.parse import urlsplit, urlunsplit
 import requests
 import streamlit as st
 from api.client import (
+    clear_container_icon,
     fetch_icon_image,
     restart_container,
     set_container_hidden,
     set_web_path,
     set_web_port,
+    upload_container_icon,
 )
 
 DEFAULT_ICON = "default.svg"
@@ -68,6 +70,41 @@ def render_container(container):
             ):
                 if container["ports"]:
                     st.caption(f"Ports: {', '.join(container['ports'])}")
+
+                # This filters the picker; the API still validates uploads.
+                uploaded_icon = st.file_uploader(
+                    "Custom icon",
+                    type=["gif", "jpg", "jpeg", "png", "webp"],
+                    max_upload_size=2,
+                    key=f"custom-icon-upload-{container_id}",
+                )
+                if uploaded_icon is not None and st.button(
+                    "Upload icon",
+                    key=f"upload-icon-{container_id}",
+                ):
+                    try:
+                        upload_container_icon(
+                            container_id,
+                            uploaded_icon.name,
+                            uploaded_icon.getvalue(),
+                        )
+                    except requests.RequestException as error:
+                        st.error(f"Could not upload custom icon: {error}")
+                    else:
+                        st.success("Custom icon saved")
+                        st.rerun()
+
+                if container["icon"].startswith("custom/") and st.button(
+                    "Use default icon",
+                    key=f"clear-icon-{container_id}",
+                ):
+                    try:
+                        clear_container_icon(container_id)
+                    except requests.RequestException as error:
+                        st.error(f"Could not reset custom icon: {error}")
+                    else:
+                        st.success("Default icon restored")
+                        st.rerun()
 
                 web_ports = container.get("web_ports", [])
                 if web_ports:

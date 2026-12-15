@@ -1,15 +1,16 @@
 import hmac
 
 from app.services.docker_service import DockerService
-from app.services.icon_service import CUSTOM_ICON_PREFIX, IconService
+from app.services.icon_service import CUSTOM_ICON_PREFIX, MAX_CUSTOM_ICON_SIZE
 from docker.errors import NotFound
 from flask import Blueprint, current_app, jsonify, request, send_from_directory
+from werkzeug.exceptions import RequestEntityTooLarge
 
 container_routes = Blueprint("containers", __name__)
 
 # Reuse the Docker client and icon paths across API requests.
 docker_service = DockerService()
-icon_service = IconService()
+icon_service = docker_service.icon_service
 
 
 @container_routes.before_request
@@ -32,6 +33,49 @@ def get_icon_file(icon_name):
         )
 
     return send_from_directory(icon_service.icons_dir, icon_name)
+
+
+@container_routes.put("/containers/<container_id>/icon")
+def set_container_icon(container_id):
+    # Allow multipart framing overhead, then enforce the exact file limit below.
+    request.max_content_length = MAX_CUSTOM_ICON_SIZE + 64 * 1024
+    try:
+        uploaded_icon = request.files.get("icon")
+    except RequestEntityTooLarge:
+        return jsonify({"error": "Icon must be 2 MiB or smaller"}), 413
+
+    if uploaded_icon is None or not uploaded_icon.filename:
+        return jsonify({"error": "Expected an icon file upload"}), 400
+
+    filename = uploaded_icon.filename
+    try:
+        # The extra byte detects oversize without reading an unbounded file into memory.
+        content = uploaded_icon.read(MAX_CUSTOM_ICON_SIZE + 1)
+    finally:
+        uploaded_icon.close()
+    if len(content) > MAX_CUSTOM_ICON_SIZE:
+        return jsonify({"error": "Icon must be 2 MiB or smaller"}), 413
+
+    try:
+        icon = docker_service.set_custom_icon(
+            container_id,
+            filename,
+            content,
+        )
+        return jsonify({"icon": icon})
+    except NotFound:
+        return jsonify({"error": "Container not found"}), 404
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+
+
+@container_routes.delete("/containers/<container_id>/icon")
+def clear_container_icon(container_id):
+    try:
+        docker_service.clear_custom_icon(container_id)
+        return jsonify({"icon": None})
+    except NotFound:
+        return jsonify({"error": "Container not found"}), 404
 
 
 @container_routes.get("/containers")

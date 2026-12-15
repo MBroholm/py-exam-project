@@ -76,6 +76,18 @@ class DockerService:
         self.container_visibility_service.set_hidden(container.name, hidden)
         return hidden
 
+    def set_custom_icon(self, container_id, filename, content):
+        container = self.client.containers.get(container_id)
+        return self.icon_service.set_custom_icon(
+            container.name,
+            filename,
+            content,
+        )
+
+    def clear_custom_icon(self, container_id):
+        container = self.client.containers.get(container_id)
+        self.icon_service.clear_custom_icon(container.name)
+
     def set_web_port(self, container_id, container_port):
         container = self.client.containers.get(container_id)
         published_web_ports = self._get_published_web_ports(

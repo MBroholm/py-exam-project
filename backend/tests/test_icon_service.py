@@ -1,11 +1,14 @@
 import json
 import os
 import tempfile
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from app.services.icon_service import IconService
+from app.services.icon_service import MAX_CUSTOM_ICON_SIZE, IconService
 
 
 class TestIconService(unittest.TestCase):
@@ -15,6 +18,7 @@ class TestIconService(unittest.TestCase):
         self.user_data_dir = Path(self.temp_dir.name) / "user-data"
         self.data_dir.mkdir()
         self.user_data_dir.mkdir()
+        self.custom_icons_path = self.user_data_dir / "custom_icons.json"
         self.icons_dir = self.data_dir / "icons"
         self.icons_dir.mkdir()
         (self.icons_dir / "jellyfin.svg").write_bytes(b"<svg></svg>")
@@ -60,7 +64,7 @@ class TestIconService(unittest.TestCase):
         icons_dir = self.service.custom_icons_dir
         icons_dir.mkdir()
         (icons_dir / "custom.svg").write_bytes(b"<svg></svg>")
-        self.service.custom_icons_path.write_text(
+        self.custom_icons_path.write_text(
             json.dumps({"media": "custom.svg"}),
             encoding="utf-8",
         )
@@ -99,7 +103,7 @@ class TestIconService(unittest.TestCase):
         self.assertTrue(service.user_data_dir.is_absolute())
 
     def test_get_icon_ShouldRaiseValueError_WhenCustomFilenameTraversesParent(self):
-        self.service.custom_icons_path.write_text(
+        self.custom_icons_path.write_text(
             json.dumps({"media": "../custom.png"}),
             encoding="utf-8",
         )
@@ -108,7 +112,7 @@ class TestIconService(unittest.TestCase):
             self.service.get_icon("jellyfin/jellyfin:latest", "media")
 
     def test_get_icon_ShouldReturnImageDefaultAndLogError_WhenConfiguredIconIsMissing(self):
-        self.service.custom_icons_path.write_text(
+        self.custom_icons_path.write_text(
             json.dumps({"media": "missing.svg"}),
             encoding="utf-8",
         )
@@ -149,7 +153,7 @@ class TestIconService(unittest.TestCase):
         icons_dir = self.service.custom_icons_dir
         icons_dir.mkdir()
         (icons_dir / "dashboard.svg").write_bytes(b"<svg></svg>")
-        self.service.custom_icons_path.write_text(
+        self.custom_icons_path.write_text(
             json.dumps({"dashboard": "dashboard.svg"}),
             encoding="utf-8",
         )
@@ -166,6 +170,180 @@ class TestIconService(unittest.TestCase):
             self.service.get_icon("unknown/image:latest", "unknown"),
             "default.svg",
         )
+
+    def test_set_custom_icon_ShouldPersistReplaceAndClearUploadedIcon(self):
+        first_content = b"\x89PNG\r\n\x1a\nfirst image"
+        second_content = b"\x89PNG\r\n\x1a\nsecond image"
+
+        first_icon = self.service.set_custom_icon(
+            "media",
+            "first.png",
+            first_content,
+        )
+        first_path = self.service.custom_icons_dir / first_icon.removeprefix("custom/")
+        self.assertEqual(first_path.read_bytes(), first_content)
+        self.assertEqual(self.service.get_custom_icon("media"), first_icon)
+
+        second_icon = self.service.set_custom_icon(
+            "media",
+            "second.png",
+            second_content,
+        )
+        second_path = self.service.custom_icons_dir / second_icon.removeprefix("custom/")
+        self.assertFalse(first_path.exists())
+        self.assertEqual(second_path.read_bytes(), second_content)
+        self.assertEqual(self.service.get_custom_icon("media"), second_icon)
+
+        self.service.clear_custom_icon("media")
+
+        self.assertIsNone(self.service.get_custom_icon("media"))
+        self.assertFalse(second_path.exists())
+
+    def test_clear_custom_icon_ShouldKeepFileReferencedByAnotherContainer(self):
+        icon = self.service.set_custom_icon(
+            "media",
+            "icon.png",
+            b"\x89PNG\r\n\x1a\nimage",
+        )
+        filename = icon.removeprefix("custom/")
+        self.service.custom_icons_store.set("other", filename)
+        icon_path = self.service.custom_icons_dir / filename
+
+        self.service.clear_custom_icon("media")
+
+        self.assertTrue(icon_path.exists())
+        self.service.clear_custom_icon("other")
+        self.assertFalse(icon_path.exists())
+
+    def test_set_custom_icon_ShouldSerializeConcurrentReplacements_WhenSameContainer(self):
+        self.service.set_custom_icon(
+            "media",
+            "original.png",
+            b"\x89PNG\r\n\x1a\noriginal",
+        )
+        original_get = self.service.custom_icons_store.get
+        active_gets = 0
+        max_active_gets = 0
+        counter_lock = threading.Lock()
+
+        def delayed_get(container_name):
+            nonlocal active_gets, max_active_gets
+            with counter_lock:
+                active_gets += 1
+                max_active_gets = max(max_active_gets, active_gets)
+            time.sleep(0.05)
+            try:
+                return original_get(container_name)
+            finally:
+                with counter_lock:
+                    active_gets -= 1
+
+        start_together = threading.Barrier(3)
+
+        def replace_icon(filename, content):
+            start_together.wait()
+            return self.service.set_custom_icon("media", filename, content)
+
+        with patch.object(
+            self.service.custom_icons_store,
+            "get",
+            side_effect=delayed_get,
+        ):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                first = executor.submit(
+                    replace_icon,
+                    "first.png",
+                    b"\x89PNG\r\n\x1a\nfirst",
+                )
+                second = executor.submit(
+                    replace_icon,
+                    "second.png",
+                    b"\x89PNG\r\n\x1a\nsecond",
+                )
+                start_together.wait()
+                uploaded_icons = {
+                    first.result(),
+                    second.result(),
+                }
+
+        self.assertEqual(max_active_gets, 1)
+        stored_icon = self.service.custom_icons_store.get("media")
+        self.assertIn(f"custom/{stored_icon}", uploaded_icons)
+        self.assertEqual(
+            {path.name for path in self.service.custom_icons_dir.glob("uploaded-*")},
+            {stored_icon},
+        )
+
+    def test_set_custom_icon_ShouldPreservePreviousIcon_WhenMappingSaveFails(self):
+        previous_icon = self.service.set_custom_icon(
+            "media",
+            "previous.png",
+            b"\x89PNG\r\n\x1a\nprevious",
+        )
+        previous_name = previous_icon.removeprefix("custom/")
+        previous_path = self.service.custom_icons_dir / previous_name
+
+        with patch.object(
+            self.service.custom_icons_store,
+            "set",
+            side_effect=OSError("mapping failure"),
+        ):
+            with self.assertRaisesRegex(OSError, "mapping failure"):
+                self.service.set_custom_icon(
+                    "media",
+                    "replacement.png",
+                    b"\x89PNG\r\n\x1a\nreplacement",
+                )
+
+        self.assertEqual(self.service.get_custom_icon("media"), previous_icon)
+        self.assertTrue(previous_path.is_file())
+        self.assertEqual(
+            {path.name for path in self.service.custom_icons_dir.glob("uploaded-*")},
+            {previous_name},
+        )
+
+    def test_set_custom_icon_ShouldRemovePartialFile_WhenWritingFails(self):
+        previous_icon = self.service.set_custom_icon(
+            "media",
+            "previous.png",
+            b"\x89PNG\r\n\x1a\nprevious",
+        )
+        previous_name = previous_icon.removeprefix("custom/")
+        previous_path = self.service.custom_icons_dir / previous_name
+        original_write_bytes = Path.write_bytes
+
+        def write_partial_file_then_fail(path, content):
+            if path.parent == self.service.custom_icons_dir:
+                original_write_bytes(path, content[:8])
+                raise OSError("disk full")
+            return original_write_bytes(path, content)
+
+        with patch.object(Path, "write_bytes", new=write_partial_file_then_fail):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                self.service.set_custom_icon(
+                    "media",
+                    "replacement.png",
+                    b"\x89PNG\r\n\x1a\nreplacement",
+                )
+
+        self.assertEqual(self.service.get_custom_icon("media"), previous_icon)
+        self.assertTrue(previous_path.is_file())
+        self.assertEqual(
+            {path.name for path in self.service.custom_icons_dir.glob("uploaded-*")},
+            {previous_name},
+        )
+
+    def test_set_custom_icon_ShouldRejectUnsupportedOrInvalidUploads(self):
+        invalid_uploads = (
+            ("icon.svg", b"<svg></svg>"),
+            ("icon.png", b"not a PNG"),
+            ("icon.png", b"\x89PNG\r\n\x1a\n" + b"x" * (MAX_CUSTOM_ICON_SIZE + 1)),
+        )
+
+        for filename, content in invalid_uploads:
+            with self.subTest(filename=filename, size=len(content)):
+                with self.assertRaises(ValueError):
+                    self.service.set_custom_icon("media", filename, content)
 
 
 if __name__ == "__main__":
