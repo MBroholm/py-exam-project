@@ -11,4 +11,4 @@ RUN uv sync --frozen
 
 EXPOSE 5000
 
-CMD ["uv", "run", "python", "main.py"]
+CMD ["uv", "run", "waitress-serve", "--host=0.0.0.0", "--port=5000", "main:app"]

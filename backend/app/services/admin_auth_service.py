@@ -2,11 +2,13 @@ import hashlib
 import hmac
 import logging
 import math
+import os
 import secrets
 import threading
 import time
+from pathlib import Path
 
-from app.config import resolve_user_data_dir
+from app.config import LOCAL_USER_DATA_DIR
 from app.services.json_mapping_store import JsonMappingStore
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -36,7 +38,12 @@ class AdminAuthService:
     _login_attempt_timestamps = []
 
     def __init__(self, user_data_dir=None):
-        self.user_data_dir = resolve_user_data_dir(user_data_dir=user_data_dir)
+        if user_data_dir is None:
+            user_data_dir = os.environ.get(
+                "USER_DATA_DIR",
+                str(LOCAL_USER_DATA_DIR),
+            )
+        self.user_data_dir = Path(user_data_dir).resolve()
         self.store = JsonMappingStore(self.user_data_dir, "admin_auth.json")
         # PasswordHasher stores the Argon2id parameters and random salt with each hash.
         self.password_hasher = PasswordHasher()

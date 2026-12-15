@@ -22,6 +22,9 @@ Then build and start both services:
 docker compose up --build -d
 ```
 
+The API runs with Waitress as the production WSGI server and disables Flask's
+debug/development server.
+
 ## Run published images
 
 To try the published GHCR images without a repository checkout, download the

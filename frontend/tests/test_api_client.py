@@ -9,6 +9,7 @@ from api.client import (
     fetch_icon_image,
     get_admin_auth_status,
     get_containers,
+    restart_container,
     set_container_hidden,
     set_web_path,
     set_web_port,
@@ -163,6 +164,36 @@ class TestFetchIconImage(unittest.TestCase):
                 get_containers()
 
         mock_request.assert_not_called()
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_get_containers_ShouldUseFiniteTimeout(self, mock_request):
+        mock_request.return_value.json.return_value = []
+
+        result = get_containers()
+
+        self.assertEqual(result, [])
+        mock_request.assert_called_once_with(
+            "GET",
+            "http://api.test/containers",
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_restart_container_ShouldUseFiniteTimeout(self, mock_request):
+        mock_request.return_value.json.return_value = {"message": "Container restarted"}
+
+        result = restart_container("abc123")
+
+        self.assertEqual(result, {"message": "Container restarted"})
+        mock_request.assert_called_once_with(
+            "POST",
+            "http://api.test/containers/abc123/restart",
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
 
     @patch("api.client.BASE_URL", "http://api.test")
     @patch("api.client.http_client.request")

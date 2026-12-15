@@ -22,7 +22,11 @@ def _request(method, url, **kwargs):
 
 
 def get_containers():
-    response = _request("GET", f"{BASE_URL}/containers")
+    response = _request(
+        "GET",
+        f"{BASE_URL}/containers",
+        timeout=REQUEST_TIMEOUT,
+    )
 
     response.raise_for_status()
 
@@ -117,7 +121,11 @@ def clear_container_icon(container_id):
 
 
 def restart_container(container_id):
-    response = _request("POST", f"{BASE_URL}/containers/{container_id}/restart")
+    response = _request(
+        "POST",
+        f"{BASE_URL}/containers/{container_id}/restart",
+        timeout=REQUEST_TIMEOUT,
+    )
 
     response.raise_for_status()
 

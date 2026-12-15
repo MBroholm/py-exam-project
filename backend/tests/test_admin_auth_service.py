@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -6,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
+from app.config import LOCAL_USER_DATA_DIR
 from app.services.admin_auth_service import (
     ADMIN_PASSWORD_HASH_KEY,
     MAX_LOGIN_ATTEMPTS,
@@ -24,6 +26,12 @@ class TestAdminAuthService(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_init_ShouldUsePersistentUserDataDirectory_WhenEnvironmentIsMissing(self):
+        with patch.dict(os.environ, {}, clear=True):
+            service = AdminAuthService()
+
+        self.assertEqual(service.user_data_dir, LOCAL_USER_DATA_DIR)
 
     def _get_setup_token(self):
         with self.assertLogs("app.services.admin_auth_service", level="WARNING") as logs:
