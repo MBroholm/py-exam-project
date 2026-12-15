@@ -25,11 +25,12 @@ docker compose up --build -d
 ## Run published images
 
 To try the published GHCR images without a repository checkout, download the
-Compose file, create a `.env` beside it with a randomly generated `API_KEY`,
-and start the services:
+Compose file, generate a unique `API_KEY` in a `.env` beside it, then pull and
+start the services. The key-generation command requires OpenSSL:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MBroholm/py-exam-project/main/compose.prod.yml -o compose.prod.yml
+(umask 077 && printf 'API_KEY=%s\n' "$(openssl rand -hex 32)" > .env)
 docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d
 ```
