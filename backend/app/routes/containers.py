@@ -102,3 +102,19 @@ def set_web_path(container_id):
         return jsonify({"error": "Container not found"}), 404
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+
+
+@container_routes.put("/containers/<container_id>/hidden")
+def set_container_hidden(container_id):
+    payload = request.get_json()
+    if not isinstance(payload, dict) or not isinstance(payload.get("hidden"), bool):
+        return (
+            jsonify({"error": "Expected a JSON object with a boolean hidden field"}),
+            400,
+        )
+
+    try:
+        hidden = docker_service.set_container_hidden(container_id, payload["hidden"])
+        return jsonify({"hidden": hidden})
+    except NotFound:
+        return jsonify({"error": "Container not found"}), 404

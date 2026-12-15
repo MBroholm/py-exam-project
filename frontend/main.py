@@ -1,6 +1,7 @@
 import streamlit as st
 from api.client import get_containers
 from components.container_card import render_container
+from containers.grouping import group_containers
 
 # Streamlit requires page configuration before any other UI calls.
 st.set_page_config(page_title="Lab-Portal", page_icon="🏠", layout="wide")
@@ -18,20 +19,50 @@ except Exception as error:
 
 
 search = st.text_input("Search containers")
+matching_containers = [
+    container for container in containers if search.lower() in container["name"].lower()
+]
+visible_containers = [
+    container for container in matching_containers if not container.get("hidden", False)
+]
+hidden_containers = [
+    container for container in matching_containers if container.get("hidden", False)
+]
 
-filtered_containers = []
 
-for container in containers:
-    if search.lower() in (container["name"].lower()):
-        filtered_containers.append(container)
+def render_container_grid(containers_to_render):
+    num_columns = 6
+    for index in range(0, len(containers_to_render), num_columns):
+        columns = st.columns(num_columns)
+        for column, container in zip(
+            columns,
+            containers_to_render[index : index + num_columns],
+        ):
+            with column:
+                render_container(container)
 
-st.subheader(f"Containers ({len(filtered_containers)})")
 
-NUM_COLUMNS = 6
+groups = group_containers(visible_containers)
 
-for i in range(0, len(filtered_containers), NUM_COLUMNS):
-    cols = st.columns(NUM_COLUMNS)
+if groups["needs_attention"]:
+    with st.expander(
+        f"Needs attention ({len(groups['needs_attention'])})",
+        expanded=False,
+    ):
+        render_container_grid(groups["needs_attention"])
 
-    for col, container in zip(cols, filtered_containers[i : i + NUM_COLUMNS]):
-        with col:
-            render_container(container)
+if groups["web_ready"]:
+    st.subheader(f"Web ready ({len(groups['web_ready'])})")
+    render_container_grid(groups["web_ready"])
+
+if groups["exited"]:
+    with st.expander(f"Exited ({len(groups['exited'])})", expanded=False):
+        render_container_grid(groups["exited"])
+
+if groups["other"]:
+    with st.expander(f"Other ({len(groups['other'])})", expanded=False):
+        render_container_grid(groups["other"])
+
+if hidden_containers:
+    with st.expander(f"Hidden ({len(hidden_containers)})", expanded=False):
+        render_container_grid(hidden_containers)

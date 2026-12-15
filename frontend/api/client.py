@@ -78,3 +78,15 @@ def set_web_path(container_id, path):
     response.raise_for_status()
 
     return response.json()
+
+
+def set_container_hidden(container_id, hidden):
+    response = _request(
+        "PUT",
+        f"{BASE_URL}/containers/{container_id}/hidden",
+        json={"hidden": hidden},
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()

@@ -1,6 +1,7 @@
 import docker
 from app.config import resolve_user_data_dir
 from app.models.container import Container
+from app.services.container_visibility_service import ContainerVisibilityService
 from app.services.icon_service import IconService
 from app.services.web_path_service import WebPathService
 from app.services.web_port_service import WebPortService
@@ -17,6 +18,7 @@ class DockerService:
         self.icon_service = IconService(user_data_dir=user_data_dir)
         self.web_path_service = WebPathService(user_data_dir)
         self.web_port_service = WebPortService(user_data_dir)
+        self.container_visibility_service = ContainerVisibilityService(user_data_dir)
 
     def get_containers(self):
         # Include stopped containers so the dashboard can show their current state.
@@ -66,7 +68,13 @@ class DockerService:
             web_path=self.web_path_service.get_path(container.name),
             image=image_name,
             icon=icon,
+            hidden=self.container_visibility_service.is_hidden(container.name),
         )
+
+    def set_container_hidden(self, container_id, hidden):
+        container = self.client.containers.get(container_id)
+        self.container_visibility_service.set_hidden(container.name, hidden)
+        return hidden
 
     def set_web_port(self, container_id, container_port):
         container = self.client.containers.get(container_id)

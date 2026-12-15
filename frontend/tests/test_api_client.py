@@ -8,6 +8,7 @@ from api.client import (
     REQUEST_TIMEOUT,
     fetch_icon_image,
     get_containers,
+    set_container_hidden,
     set_web_path,
     set_web_port,
 )
@@ -96,6 +97,25 @@ class TestFetchIconImage(unittest.TestCase):
             headers={"X-API-Key": "test-api-key"},
         )
         mock_request.return_value.raise_for_status.assert_called_once()
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_set_container_hidden_ShouldSendVisibilityAndFiniteTimeout(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.json.return_value = {"hidden": True}
+
+        result = set_container_hidden("abc123", True)
+
+        self.assertEqual(result, {"hidden": True})
+        mock_request.assert_called_once_with(
+            "PUT",
+            "http://api.test/containers/abc123/hidden",
+            json={"hidden": True},
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
 
     @patch("api.client.http_client.request")
     def test_get_containers_ShouldRequireApiKey_WhenKeyIsMissing(self, mock_request):

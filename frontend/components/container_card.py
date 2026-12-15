@@ -2,7 +2,13 @@ from urllib.parse import urlsplit, urlunsplit
 
 import requests
 import streamlit as st
-from api.client import fetch_icon_image, restart_container, set_web_path, set_web_port
+from api.client import (
+    fetch_icon_image,
+    restart_container,
+    set_container_hidden,
+    set_web_path,
+    set_web_port,
+)
 
 DEFAULT_ICON = "default.svg"
 
@@ -50,6 +56,8 @@ def render_container(container):
 
             st.markdown(f"**{name}**")
             st.caption(container["status"])
+            if container.get("web_port_source") == "ambiguous":
+                st.warning("Choose a web port in the actions menu.")
 
         with actions_column:
             with st.popover(
@@ -119,6 +127,26 @@ def render_container(container):
                         else:
                             st.success("Web path saved")
                             st.rerun()
+
+                hidden = container.get("hidden", False)
+                visibility_label = (
+                    "Show on dashboard" if hidden else "Hide from dashboard"
+                )
+                if st.button(
+                    visibility_label,
+                    key=f"visibility-{container_id}",
+                ):
+                    try:
+                        set_container_hidden(container_id, not hidden)
+                    except requests.RequestException as error:
+                        st.error(f"Could not update container visibility: {error}")
+                    else:
+                        st.success(
+                            "Container shown on dashboard"
+                            if hidden
+                            else "Container hidden from dashboard"
+                        )
+                        st.rerun()
 
                 if st.button("Restart", key=f"restart-{container_id}"):
                     restart_container(container_id)

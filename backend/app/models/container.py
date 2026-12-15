@@ -14,6 +14,7 @@ class Container:
         web_path,
         image,
         icon,
+        hidden,
     ):
         self.id = id
         self.name = name
@@ -26,6 +27,7 @@ class Container:
         self.web_path = web_path
         self.image = image
         self.icon = icon
+        self.hidden = hidden
 
     def to_dict(self):
         # Keep the API payload explicit instead of exposing object internals.
@@ -41,4 +43,5 @@ class Container:
             "web_path": self.web_path,
             "image": self.image,
             "icon": self.icon,
+            "hidden": self.hidden,
         }

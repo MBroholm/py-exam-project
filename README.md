@@ -69,6 +69,14 @@ exactly one published TCP port is available; it does not guess among multiple
 ports. Selecting **Automatic** clears the app selection and returns to that
 label/automatic behavior.
 
+The dashboard groups running containers with an ambiguous web port under
+**Needs attention**, running containers with a usable web link under **Web
+ready**, and stopped or other containers under **Exited** or **Other**.
+Choose **Hide from dashboard** in a container's actions menu to remove it from
+the default view. Expand the collapsed **Hidden** section to find and restore
+hidden containers. These preferences are saved by container name in
+`.user-data/hidden_containers.json`.
+
 ## Custom icons
 
 Image-based defaults are mapped in `backend/data/default_icons.json`. Keys are

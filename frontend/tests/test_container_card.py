@@ -79,10 +79,14 @@ class TestContainerCard(unittest.TestCase):
             help="Actions for Jellyfin",
             key="actions-abc123",
         )
-        self.assertEqual(mock_button.call_count, 3)
+        self.assertEqual(mock_button.call_count, 4)
         mock_button.assert_any_call("Save web port", key="save-web-port-abc123")
         mock_button.assert_any_call("Save web path", key="save-web-path-abc123")
         mock_button.assert_any_call("Restart", key="restart-abc123")
+        mock_button.assert_any_call(
+            "Hide from dashboard",
+            key="visibility-abc123",
+        )
         mock_selectbox.assert_called_once()
         self.assertIsNone(mock_selectbox.call_args.args[1][0])
         self.assertEqual(mock_selectbox.call_args.kwargs["index"], 0)
@@ -166,7 +170,10 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.success")
     @patch("components.container_card.st.image")
     @patch("components.container_card.restart_container")
-    @patch("components.container_card.st.button", side_effect=[False, False, True])
+    @patch(
+        "components.container_card.st.button",
+        side_effect=[False, False, False, True],
+    )
     @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.st.popover")
     @patch("components.container_card.st.columns")
@@ -199,7 +206,10 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.caption")
     @patch("components.container_card.st.markdown")
     @patch("components.container_card.st.success")
-    @patch("components.container_card.st.button", side_effect=[True, False, False])
+    @patch(
+        "components.container_card.st.button",
+        side_effect=[True, False, False, False],
+    )
     @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.set_web_port")
     @patch("components.container_card.st.popover")
@@ -240,6 +250,7 @@ class TestContainerCard(unittest.TestCase):
 
         with (
             patch("components.container_card.st.caption") as mock_caption,
+            patch("components.container_card.st.warning") as mock_warning,
             patch("components.container_card.st.markdown"),
             patch("components.container_card.st.button", return_value=False),
             patch("components.container_card.st.selectbox", return_value=None),
@@ -257,6 +268,9 @@ class TestContainerCard(unittest.TestCase):
         mock_caption.assert_any_call(
             "Multiple published TCP ports; choose the web interface."
         )
+        mock_warning.assert_called_once_with(
+            "Choose a web port in the actions menu."
+        )
 
     def test_render_container_ShouldSaveCustomPath_WhenSaveIsClicked(self):
         self.text_input.return_value = "/admin/"
@@ -266,7 +280,7 @@ class TestContainerCard(unittest.TestCase):
             patch("components.container_card.st.markdown"),
             patch(
                 "components.container_card.st.button",
-                side_effect=[False, True, False],
+                side_effect=[False, True, False, False],
             ),
             patch("components.container_card.st.selectbox", return_value=None),
             patch("components.container_card.set_web_path") as mock_set_path,
@@ -310,7 +324,56 @@ class TestContainerCard(unittest.TestCase):
             render_container(self.container)
 
         self.text_input.assert_not_called()
-        mock_button.assert_called_once_with("Restart", key="restart-abc123")
+        self.assertEqual(mock_button.call_count, 2)
+        mock_button.assert_any_call("Hide from dashboard", key="visibility-abc123")
+        mock_button.assert_any_call("Restart", key="restart-abc123")
+
+    def test_render_container_ShouldHideOrShowContainer_WhenVisibilityActionIsClicked(
+        self,
+    ):
+        for initially_hidden, expected_hidden, expected_label in (
+            (False, True, "Hide from dashboard"),
+            (True, False, "Show on dashboard"),
+        ):
+            with self.subTest(initially_hidden=initially_hidden):
+                self.container["hidden"] = initially_hidden
+                with (
+                    patch("components.container_card.st.caption"),
+                    patch("components.container_card.st.markdown"),
+                    patch(
+                        "components.container_card.st.button",
+                        side_effect=[False, False, True, False],
+                    ) as mock_button,
+                    patch("components.container_card.st.selectbox"),
+                    patch(
+                        "components.container_card.set_container_hidden"
+                    ) as mock_set_hidden,
+                    patch("components.container_card.st.popover"),
+                    patch(
+                        "components.container_card.st.columns",
+                        return_value=self.columns,
+                    ),
+                    patch("components.container_card.st.container"),
+                    patch("components.container_card.st.image"),
+                    patch("components.container_card.st.success") as mock_success,
+                    patch("components.container_card.st.rerun") as mock_rerun,
+                    patch(
+                        "components.container_card.fetch_icon_image",
+                        return_value=b"<svg></svg>",
+                    ),
+                ):
+                    render_container(self.container)
+
+                mock_set_hidden.assert_called_once_with(
+                    "abc123",
+                    expected_hidden,
+                )
+                mock_button.assert_any_call(
+                    expected_label,
+                    key="visibility-abc123",
+                )
+                mock_success.assert_called_once()
+                mock_rerun.assert_called_once()
 
 
 if __name__ == "__main__":

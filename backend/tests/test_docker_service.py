@@ -39,6 +39,8 @@ class TestDockerService(unittest.TestCase):
         self.service.web_path_service.get_path.return_value = "/"
         self.service.web_port_service = Mock()
         self.service.web_port_service.get_port.return_value = None
+        self.service.container_visibility_service = Mock()
+        self.service.container_visibility_service.is_hidden.return_value = False
         self.service.icon_service = Mock()
         self.service.icon_service.get_icon.return_value = "🐳"
 
@@ -68,6 +70,15 @@ class TestDockerService(unittest.TestCase):
         self.assertEqual(result.web_path, "/")
         self.docker_client.containers.get.assert_called_once_with("abc123")
 
+    def test_set_container_hidden_ShouldPersistVisibility_ByContainerName(self):
+        result = self.service.set_container_hidden("abc123", True)
+
+        self.assertTrue(result)
+        self.service.container_visibility_service.set_hidden.assert_called_once_with(
+            "nginx",
+            True,
+        )
+
     def test_init_ShouldShareConfiguredUserDataDirectory_BetweenServices(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch.dict(os.environ, {"USER_DATA_DIR": temp_dir}):
@@ -77,6 +88,20 @@ class TestDockerService(unittest.TestCase):
         self.assertEqual(service.icon_service.user_data_dir, expected_dir)
         self.assertEqual(service.web_path_service.user_data_dir, expected_dir)
         self.assertEqual(service.web_port_service.user_data_dir, expected_dir)
+        self.assertEqual(
+            service.container_visibility_service.user_data_dir,
+            expected_dir,
+        )
+
+    def test_get_container_ShouldIncludeSavedVisibility_WhenHidden(self):
+        self.service.container_visibility_service.is_hidden.return_value = True
+
+        result = self.service.get_container("abc123")
+
+        self.assertTrue(result.hidden)
+        self.service.container_visibility_service.is_hidden.assert_called_once_with(
+            "nginx",
+        )
 
     def test_get_container_summaries_ShouldMatchPortsAndPublishedPort_WhenPortsAreMapped(self):
         self.container.attrs["NetworkSettings"]["Ports"] = {

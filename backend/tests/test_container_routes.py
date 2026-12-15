@@ -97,5 +97,34 @@ class TestWebPathRoute(unittest.TestCase):
         )
 
 
+class TestContainerVisibilityRoute(unittest.TestCase):
+    def setUp(self):
+        app = create_app()
+        app.config["API_KEY"] = "test-api-key"
+        self.client = app.test_client()
+        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
+
+    @patch.object(container_routes.docker_service, "set_container_hidden", return_value=True)
+    def test_set_container_hidden_ShouldHideContainer_WhenEnabled(self, mock_set_hidden):
+        response = self.client.put(
+            "/containers/abc123/hidden",
+            json={"hidden": True},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"hidden": True})
+        mock_set_hidden.assert_called_once_with("abc123", True)
+
+    def test_set_container_hidden_ShouldRejectMissingOrNonBooleanValue(self):
+        for payload in ({}, {"hidden": "true"}, {"hidden": 1}):
+            with self.subTest(payload=payload):
+                response = self.client.put(
+                    "/containers/abc123/hidden",
+                    json=payload,
+                )
+
+                self.assertEqual(response.status_code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()
