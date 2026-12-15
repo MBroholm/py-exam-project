@@ -29,6 +29,51 @@ def get_containers():
     return response.json()
 
 
+def get_admin_auth_status():
+    response = _request(
+        "GET",
+        f"{BASE_URL}/auth/status",
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()
+
+
+def setup_admin_password(setup_token, password):
+    response = _request(
+        "POST",
+        f"{BASE_URL}/auth/setup",
+        json={"setup_token": setup_token, "password": password},
+        timeout=REQUEST_TIMEOUT,
+    )
+    if response.status_code in {400, 403, 409}:
+        return response.json()
+    response.raise_for_status()
+
+    return response.json()
+
+
+def verify_admin_password(password):
+    response = _request(
+        "POST",
+        f"{BASE_URL}/auth/login",
+        json={"password": password},
+        timeout=REQUEST_TIMEOUT,
+    )
+    if response.status_code == 401:
+        return False
+    if response.status_code == 429:
+        retry_after = response.headers.get("Retry-After", "60")
+        raise requests.HTTPError(
+            f"Too many login attempts. Try again in {retry_after} seconds.",
+            response=response,
+        )
+    response.raise_for_status()
+
+    return response.json()["authenticated"]
+
+
 def fetch_icon_image(icon):
     icon_path = icon
     # Preserve the custom/default namespace while escaping the filename.

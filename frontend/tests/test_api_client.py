@@ -3,16 +3,18 @@ import unittest
 from unittest.mock import patch
 
 import requests
-
 from api.client import (
     REQUEST_TIMEOUT,
     clear_container_icon,
     fetch_icon_image,
+    get_admin_auth_status,
     get_containers,
     set_container_hidden,
     set_web_path,
     set_web_port,
+    setup_admin_password,
     upload_container_icon,
+    verify_admin_password,
 )
 
 
@@ -161,6 +163,92 @@ class TestFetchIconImage(unittest.TestCase):
                 get_containers()
 
         mock_request.assert_not_called()
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_get_admin_auth_status_ShouldSendApiKeyAndFiniteTimeout(self, mock_request):
+        mock_request.return_value.json.return_value = {"configured": False}
+
+        result = get_admin_auth_status()
+
+        self.assertEqual(result, {"configured": False})
+        mock_request.assert_called_once_with(
+            "GET",
+            "http://api.test/auth/status",
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_setup_admin_password_ShouldSendTokenAndPassword(self, mock_request):
+        mock_request.return_value.json.return_value = {"configured": True}
+
+        result = setup_admin_password("one-time-token", "long-password")
+
+        self.assertEqual(result, {"configured": True})
+        mock_request.assert_called_once_with(
+            "POST",
+            "http://api.test/auth/setup",
+            json={"setup_token": "one-time-token", "password": "long-password"},
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_setup_admin_password_ShouldReturnServiceValidationError(
+        self, mock_request
+    ):
+        mock_request.return_value.status_code = 403
+        mock_request.return_value.json.return_value = {"error": "Invalid setup token"}
+
+        result = setup_admin_password("wrong-token", "long-password")
+
+        self.assertEqual(result, {"error": "Invalid setup token"})
+        mock_request.return_value.raise_for_status.assert_not_called()
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_verify_admin_password_ShouldReturnTrue_WhenCredentialsAreValid(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.json.return_value = {"authenticated": True}
+
+        self.assertTrue(verify_admin_password("long-password"))
+        mock_request.assert_called_once_with(
+            "POST",
+            "http://api.test/auth/login",
+            json={"password": "long-password"},
+            timeout=REQUEST_TIMEOUT,
+            headers={"X-API-Key": "test-api-key"},
+        )
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_verify_admin_password_ShouldReturnFalse_WhenPasswordIsInvalid(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.status_code = 401
+
+        self.assertFalse(verify_admin_password("wrong-password"))
+        mock_request.return_value.raise_for_status.assert_not_called()
+
+    @patch("api.client.BASE_URL", "http://api.test")
+    @patch("api.client.http_client.request")
+    def test_verify_admin_password_ShouldExplainRetryDelay_WhenRateLimited(
+        self,
+        mock_request,
+    ):
+        mock_request.return_value.status_code = 429
+        mock_request.return_value.headers = {"Retry-After": "42"}
+
+        with self.assertRaisesRegex(requests.HTTPError, "42 seconds"):
+            verify_admin_password("password")
+
+        mock_request.return_value.raise_for_status.assert_not_called()
 
 
 if __name__ == "__main__":

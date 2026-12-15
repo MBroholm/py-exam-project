@@ -13,8 +13,8 @@ cp .env.example .env
 Generate a random secret (for example with
 `python -c "import secrets; print(secrets.token_urlsafe(32))"`) and set it as
 `API_KEY` in `.env`. The same key is used by the frontend to authenticate its
-requests to the backend. This does not authenticate users accessing the
-dashboard itself. Do not commit `.env`.
+requests to the backend; dashboard users sign in separately with the
+administrator password. Do not commit `.env`.
 
 Then build and start both services:
 
@@ -34,6 +34,41 @@ curl -fsSL https://raw.githubusercontent.com/MBroholm/py-exam-project/main/compo
 docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d
 ```
+
+## First administrator login
+
+On first use, open the dashboard once to generate a one-time setup token. Read
+it from the API logs:
+
+```bash
+docker compose logs api
+# For published images, use:
+docker compose -f compose.prod.yml logs api
+```
+
+Enter the token on the dashboard setup screen and choose an administrator
+password of at least 12 characters. The token is invalidated after setup. The
+password is stored as an Argon2id hash in `.user-data/admin_auth.json`; the
+one-time token is stored only as a hash until it is used.
+
+If you lose the password, stop the services, remove only
+`.user-data/admin_auth.json`, and start them again to create a new setup token.
+For local Compose, use:
+
+```bash
+docker compose down
+rm -- .user-data/admin_auth.json
+docker compose up -d
+```
+
+For published images, use the same commands with
+`-f compose.prod.yml`. After restarting, open the dashboard once and check the
+API logs for the new token.
+
+The login protects dashboard access and limits login attempts to five per
+minute within the Flask process, but does not encrypt network traffic. Use a
+trusted LAN/VPN or an HTTPS reverse proxy when accessing the dashboard over a
+network.
 
 The Compose file defaults to the `latest` images. To run a published release
 tag instead, set `IMAGE_TAG` for both commands, for example `IMAGE_TAG=v1.0.0`.

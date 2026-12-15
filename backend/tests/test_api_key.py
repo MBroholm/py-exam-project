@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from app import create_app
+from app.routes import auth as auth_routes
 from app.routes import containers as container_routes
 
 
@@ -29,6 +30,25 @@ class TestApiKeyAuthentication(unittest.TestCase):
         response = self.client.get("/icons/default.svg")
 
         self.assertEqual(response.status_code, 401)
+
+    def test_api_ShouldRejectAuthRequest_WhenApiKeyIsMissing(self):
+        response = self.client.get("/auth/status")
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json, {"error": "Valid API key required"})
+
+    @patch.object(auth_routes.admin_auth_service, "allow_login_attempt")
+    def test_api_ShouldCheckApiKeyBeforeRateLimit_WhenLoginKeyIsMissing(
+        self,
+        mock_allow_login_attempt,
+    ):
+        response = self.client.post(
+            "/auth/login",
+            json={"password": "incorrect-password"},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        mock_allow_login_attempt.assert_not_called()
 
     @patch.object(container_routes.docker_service, "get_containers", return_value=[])
     def test_api_ShouldAllowRequest_WhenApiKeyIsValid(self, mock_get_containers):
