@@ -35,7 +35,6 @@ auth_routes.before_request(limit_login_attempts)
 
 @auth_routes.get("/auth/status")
 def get_admin_auth_status():
-    # On a fresh install this creates and logs the one-time setup token.
     return jsonify({"configured": admin_auth_service.get_setup_status()})
 
 

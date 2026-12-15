@@ -8,7 +8,8 @@ from app.routes import containers as container_routes
 
 class TestApiKeyAuthentication(unittest.TestCase):
     def setUp(self):
-        self.app = create_app()
+        with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+            self.app = create_app()
         self.app.config["API_KEY"] = "test-api-key"
         self.client = self.app.test_client()
 

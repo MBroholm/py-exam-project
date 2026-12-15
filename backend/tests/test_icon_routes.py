@@ -26,7 +26,8 @@ class TestIconFileRoute(unittest.TestCase):
             default_response = None
             custom_response = None
             try:
-                app = create_app()
+                with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+                    app = create_app()
                 app.config["API_KEY"] = "test-api-key"
                 client = app.test_client()
                 default_response = client.get(
@@ -55,7 +56,8 @@ class TestIconFileRoute(unittest.TestCase):
 
 class TestCustomIconRoutes(unittest.TestCase):
     def setUp(self):
-        app = create_app()
+        with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+            app = create_app()
         app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
 

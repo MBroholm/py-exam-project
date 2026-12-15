@@ -37,10 +37,12 @@ docker compose -f compose.prod.yml up -d
 
 ## First administrator login
 
-On first use, open the dashboard once to generate a one-time setup token. Read
-it from the API logs:
+At startup, the API generates a one-time setup token for a first-time install.
+It is printed in the API logs:
 
 ```bash
+docker compose up
+# To find the token after services are running:
 docker compose logs api
 # For published images, use:
 docker compose -f compose.prod.yml logs api
@@ -61,9 +63,8 @@ rm -- .user-data/admin_auth.json
 docker compose up -d
 ```
 
-For published images, use the same commands with
-`-f compose.prod.yml`. After restarting, open the dashboard once and check the
-API logs for the new token.
+For published images, use the same commands with `-f compose.prod.yml`. The
+new token is printed when the API container starts.
 
 The login protects dashboard access and limits login attempts to five per
 minute within the Flask process, but does not encrypt network traffic. Use a

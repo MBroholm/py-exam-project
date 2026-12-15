@@ -16,7 +16,15 @@ class TestAdminAuthRoutes(unittest.TestCase):
         auth_routes.admin_auth_service = AdminAuthService(
             Path(self.temp_dir.name)
         )
-        app = create_app()
+        with self.assertLogs(
+            "app.services.admin_auth_service",
+            level="WARNING",
+        ) as logs:
+            app = create_app()
+        self.setup_token = logs.output[0].split(
+            "One-time setup token: ",
+            1,
+        )[1]
         app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
         self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
@@ -34,20 +42,14 @@ class TestAdminAuthRoutes(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_auth_routes_ShouldSetUpAndVerifyPassword_WhenTokenIsValid(self):
-        with self.assertLogs(
-            "app.services.admin_auth_service",
-            level="WARNING",
-        ) as logs:
-            status_response = self.client.get("/auth/status")
-
-        setup_token = logs.output[0].split("One-time setup token: ", 1)[1]
+        status_response = self.client.get("/auth/status")
         self.assertEqual(status_response.status_code, 200)
         self.assertEqual(status_response.json, {"configured": False})
 
         setup_response = self.client.post(
             "/auth/setup",
             json={
-                "setup_token": setup_token,
+                "setup_token": self.setup_token,
                 "password": "a-long-admin-passphrase",
             },
         )

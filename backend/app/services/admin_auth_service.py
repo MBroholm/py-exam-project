@@ -42,25 +42,28 @@ class AdminAuthService:
         self.password_hasher = PasswordHasher()
 
     def get_setup_status(self):
-        # Serialize first-run token creation with password setup in this process.
+        # Status reads must not create or rotate setup credentials.
+        return bool(self.store.get(ADMIN_PASSWORD_HASH_KEY))
+
+    def initialize_setup(self):
+        # Generate setup credentials once at API startup, not when a browser loads.
         with self._setup_lock:
             auth_data = self.store.get_all()
             if auth_data.get(ADMIN_PASSWORD_HASH_KEY):
-                return True
+                return
+            if auth_data.get(SETUP_TOKEN_HASH_KEY):
+                return
 
-            if not auth_data.get(SETUP_TOKEN_HASH_KEY):
-                setup_token = secrets.token_urlsafe(32)
-                # The raw token is only shown in logs for initial setup.
-                self.store.set(
-                    SETUP_TOKEN_HASH_KEY,
-                    self._hash_setup_token(setup_token),
-                )
-                logger.warning(
-                    "Dashboard admin setup is required. One-time setup token: %s",
-                    setup_token,
-                )
-
-            return False
+            setup_token = secrets.token_urlsafe(32)
+            # The raw token is only shown in logs for initial setup.
+            self.store.set(
+                SETUP_TOKEN_HASH_KEY,
+                self._hash_setup_token(setup_token),
+            )
+            logger.warning(
+                "Dashboard admin setup is required. One-time setup token: %s",
+                setup_token,
+            )
 
     def set_password(self, setup_token, password):
         self._validate_password(password)

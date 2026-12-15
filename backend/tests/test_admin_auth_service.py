@@ -27,17 +27,19 @@ class TestAdminAuthService(unittest.TestCase):
 
     def _get_setup_token(self):
         with self.assertLogs("app.services.admin_auth_service", level="WARNING") as logs:
+            self.service.initialize_setup()
             self.assertFalse(self.service.get_setup_status())
 
         return logs.output[0].split("One-time setup token: ", 1)[1]
 
-    def test_get_setup_status_ShouldCreateTokenOnlyOnce_WhenNotConfigured(self):
+    def test_initialize_setup_ShouldCreateTokenOnlyOnce_WhenNotConfigured(self):
         setup_token = self._get_setup_token()
         auth_data = json.loads(self.service.store.config_path.read_text())
 
         self.assertNotEqual(auth_data[SETUP_TOKEN_HASH_KEY], setup_token)
         with self.assertNoLogs("app.services.admin_auth_service", level="WARNING"):
-            self.assertFalse(self.service.get_setup_status())
+            self.service.initialize_setup()
+        self.assertFalse(self.service.get_setup_status())
 
     def test_set_password_ShouldStoreHashAndConsumeToken_WhenTokenIsValid(self):
         setup_token = self._get_setup_token()

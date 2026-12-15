@@ -19,8 +19,8 @@ st.title("🏠 Lab-Portal")
 def _render_admin_setup():
     st.subheader("Set up administrator password")
     st.caption(
-        "Find the one-time setup token in the API container logs. "
-        "For published images, use `docker compose -f compose.prod.yml logs api`."
+        "Find the one-time setup token in `docker compose up` or "
+        "`docker compose logs api`."
     )
     with st.form("admin_setup"):
         setup_token = st.text_input(

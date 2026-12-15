@@ -7,7 +7,8 @@ from app.routes import containers as container_routes
 
 class TestWebPortRoute(unittest.TestCase):
     def setUp(self):
-        app = create_app()
+        with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+            app = create_app()
         app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
         self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
@@ -58,7 +59,8 @@ class TestWebPortRoute(unittest.TestCase):
 
 class TestWebPathRoute(unittest.TestCase):
     def setUp(self):
-        app = create_app()
+        with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+            app = create_app()
         app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
         self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
@@ -99,7 +101,8 @@ class TestWebPathRoute(unittest.TestCase):
 
 class TestContainerVisibilityRoute(unittest.TestCase):
     def setUp(self):
-        app = create_app()
+        with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+            app = create_app()
         app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
         self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
