@@ -35,6 +35,15 @@ class TestWebPathService(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         service.set_path("pihole", path)
 
+    def test_set_path_ShouldRaiseTypeError_WhenPathIsNotAString(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            service = WebPathService(Path(temp_dir))
+
+            for path in (None, 42, ["admin"]):
+                with self.subTest(path=path):
+                    with self.assertRaisesRegex(TypeError, "must be a string"):
+                        service.set_path("pihole", path)
+
 
 if __name__ == "__main__":
     unittest.main()

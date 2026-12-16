@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
 container_routes = Blueprint("containers", __name__)
+CONTAINER_NOT_FOUND_ERROR = "Container not found"
 
 # Reuse the Docker client and icon paths across API requests.
 docker_service = DockerService()
@@ -51,7 +52,7 @@ def set_container_icon(container_id):
         )
         return jsonify({"icon": icon})
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
 
@@ -62,7 +63,7 @@ def clear_container_icon(container_id):
         docker_service.clear_custom_icon(container_id)
         return jsonify({"icon": None})
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
 
 
 @container_routes.get("/containers")
@@ -83,7 +84,7 @@ def get_container(container_id):
 
     # Translate Docker's missing-container exception into an API-level 404.
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
 
 
 @container_routes.post("/containers/<container_id>/restart")
@@ -96,7 +97,7 @@ def restart_container(container_id):
 
     # Match the lookup endpoint's response when the requested ID does not exist.
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
 
 
 @container_routes.put("/containers/<container_id>/web-port")
@@ -113,7 +114,7 @@ def set_web_port(container_id):
         docker_service.set_web_port(container_id, container_port)
         return jsonify({"web_port": container_port})
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
 
@@ -130,7 +131,7 @@ def set_web_path(container_id):
         path = docker_service.set_web_path(container_id, payload["path"])
         return jsonify({"web_path": path})
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
 
@@ -148,4 +149,4 @@ def set_container_hidden(container_id):
         hidden = docker_service.set_container_hidden(container_id, payload["hidden"])
         return jsonify({"hidden": hidden})
     except NotFound:
-        return jsonify({"error": "Container not found"}), 404
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404

@@ -8,7 +8,10 @@ DASHBOARD_PATH = Path(__file__).resolve().parents[1] / "main.py"
 
 
 class TestDashboardAuthentication(unittest.TestCase):
-    @patch("api.client.get_admin_auth_status", return_value={"configured": True})
+    @patch(
+        "components.authentication.get_admin_auth_status",
+        return_value={"configured": True},
+    )
     @patch("api.client.get_containers")
     def test_dashboard_ShouldRequireLogin_BeforeLoadingContainers(
         self,
@@ -22,8 +25,11 @@ class TestDashboardAuthentication(unittest.TestCase):
         mock_get_auth_status.assert_called_once_with()
         mock_get_containers.assert_not_called()
 
-    @patch("api.client.get_admin_auth_status", return_value={"configured": True})
-    @patch("api.client.verify_admin_password", return_value=True)
+    @patch(
+        "components.authentication.get_admin_auth_status",
+        return_value={"configured": True},
+    )
+    @patch("components.authentication.verify_admin_password", return_value=True)
     @patch("api.client.get_containers", return_value=[])
     def test_dashboard_ShouldLoadContainers_AfterSuccessfulLogin(
         self,

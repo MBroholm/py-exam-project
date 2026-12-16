@@ -20,7 +20,7 @@ class WebPathService:
 
 def validate_web_path(path):
     if not isinstance(path, str):
-        raise ValueError("Web path must be a string")
+        raise TypeError("Web path must be a string")
     if not path.startswith("/") or path.startswith("//"):
         raise ValueError("Web path must start with a single slash")
     if "?" in path or "#" in path or "\\" in path:

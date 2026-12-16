@@ -34,11 +34,8 @@ class DockerService:
         return self._to_container_summary(container)
 
     def _to_container_summary(self, container):
-        ports = []
         port_data = container.attrs.get("NetworkSettings", {}).get("Ports", {})
-
-        for container_port in port_data:
-            ports.append(container_port)
+        ports = list(port_data)
 
         published_web_ports = self._get_published_web_ports(port_data)
         selected_web_port, web_port_source = self._select_web_port(

@@ -11,12 +11,8 @@ logger = logging.getLogger(__name__)
 http_client = requests.Session()
 
 
-def _request(method, url, **kwargs):
-    return http_client.request(method, url, **kwargs)
-
-
 def get_containers():
-    response = _request(
+    response = http_client.request(
         "GET",
         f"{BASE_URL}/containers",
         timeout=REQUEST_TIMEOUT,
@@ -28,7 +24,7 @@ def get_containers():
 
 
 def get_admin_auth_status():
-    response = _request(
+    response = http_client.request(
         "GET",
         f"{BASE_URL}/auth/status",
         timeout=REQUEST_TIMEOUT,
@@ -39,7 +35,7 @@ def get_admin_auth_status():
 
 
 def setup_admin_password(setup_token, password):
-    response = _request(
+    response = http_client.request(
         "POST",
         f"{BASE_URL}/auth/setup",
         json={"setup_token": setup_token, "password": password},
@@ -53,7 +49,7 @@ def setup_admin_password(setup_token, password):
 
 
 def verify_admin_password(password):
-    response = _request(
+    response = http_client.request(
         "POST",
         f"{BASE_URL}/auth/login",
         json={"password": password},
@@ -76,7 +72,7 @@ def fetch_icon_image(icon):
     icon_path = icon
     # Preserve the custom/default namespace while escaping the filename.
     try:
-        response = _request(
+        response = http_client.request(
             "GET",
             f"{BASE_URL}/icons/{quote(icon_path, safe='/')}",
             timeout=REQUEST_TIMEOUT,
@@ -92,7 +88,7 @@ def fetch_icon_image(icon):
 
 
 def upload_container_icon(container_id, filename, content):
-    response = _request(
+    response = http_client.request(
         "PUT",
         f"{BASE_URL}/containers/{container_id}/icon",
         files={"icon": (filename, content)},
@@ -104,7 +100,7 @@ def upload_container_icon(container_id, filename, content):
 
 
 def clear_container_icon(container_id):
-    response = _request(
+    response = http_client.request(
         "DELETE",
         f"{BASE_URL}/containers/{container_id}/icon",
         timeout=REQUEST_TIMEOUT,
@@ -115,7 +111,7 @@ def clear_container_icon(container_id):
 
 
 def restart_container(container_id):
-    response = _request(
+    response = http_client.request(
         "POST",
         f"{BASE_URL}/containers/{container_id}/restart",
         timeout=REQUEST_TIMEOUT,
@@ -127,7 +123,7 @@ def restart_container(container_id):
 
 
 def set_web_port(container_id, container_port):
-    response = _request(
+    response = http_client.request(
         "PUT",
         f"{BASE_URL}/containers/{container_id}/web-port",
         json={"port": container_port},
@@ -139,7 +135,7 @@ def set_web_port(container_id, container_port):
 
 
 def set_web_path(container_id, path):
-    response = _request(
+    response = http_client.request(
         "PUT",
         f"{BASE_URL}/containers/{container_id}/web-path",
         json={"path": path},
@@ -151,7 +147,7 @@ def set_web_path(container_id, path):
 
 
 def set_container_hidden(container_id, hidden):
-    response = _request(
+    response = http_client.request(
         "PUT",
         f"{BASE_URL}/containers/{container_id}/hidden",
         json={"hidden": hidden},
