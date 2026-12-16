@@ -216,8 +216,11 @@ def _render_container_state_actions(container):
     else:
         return
 
-    for label, operation, result in actions:
-        if st.button(label, key=f"{label.lower()}-{container_id}"):
+    columns = st.columns(len(actions))
+    for column, (label, operation, result) in zip(columns, actions):
+        with column:
+            clicked = st.button(label, key=f"{label.lower()}-{container_id}")
+        if clicked:
             try:
                 operation(container_id)
             except requests.RequestException as error:

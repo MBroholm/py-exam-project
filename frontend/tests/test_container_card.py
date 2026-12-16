@@ -22,6 +22,12 @@ class TestContainerCard(unittest.TestCase):
         }
         self.container = container
         self.columns = [MagicMock(), MagicMock()]
+        columns_patcher = patch(
+            "components.container_card.st.columns",
+            side_effect=lambda count: self.columns[:count],
+        )
+        self.addCleanup(columns_patcher.stop)
+        self.state_columns = columns_patcher.start()
         context_patcher = patch("components.container_card.st.context")
         self.addCleanup(context_patcher.stop)
         self.streamlit_context = context_patcher.start()
@@ -47,7 +53,12 @@ class TestContainerCard(unittest.TestCase):
             with self.subTest(status=status), patch(
                 "components.container_card.st.button", return_value=False
             ) as button:
+                self.state_columns.reset_mock()
                 _render_container_state_actions({**self.container, "status": status})
+                if labels:
+                    self.state_columns.assert_called_once_with(len(labels))
+                else:
+                    self.state_columns.assert_not_called()
                 self.assertEqual(button.call_count, len(labels or []))
                 for label in labels or []:
                     button.assert_any_call(label, key=f"{label.lower()}-abc123")
