@@ -392,7 +392,9 @@ class TestContainerCard(unittest.TestCase):
             patch("components.container_card.st.markdown"),
             patch(
                 "components.container_card.st.button",
-                side_effect=[True, False, False, False, False],
+                side_effect=lambda label, **kwargs: (
+                    kwargs.get("key") == "upload-icon-abc123"
+                ),
             ) as mock_button,
             patch("components.container_card.st.selectbox"),
             patch(
@@ -434,7 +436,9 @@ class TestContainerCard(unittest.TestCase):
             patch("components.container_card.st.markdown"),
             patch(
                 "components.container_card.st.button",
-                side_effect=[True, False, False, False, False],
+                side_effect=lambda label, **kwargs: (
+                    kwargs.get("key") == "clear-icon-abc123"
+                ),
             ) as mock_button,
             patch("components.container_card.st.selectbox"),
             patch(
