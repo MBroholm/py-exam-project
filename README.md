@@ -1,6 +1,10 @@
 # Lab-Portal
 
-Lab-Portal provides a dashboard for containers managed by the Docker host.
+Lab-Portal is a launcher-style dashboard for self-hosted applications running
+in Docker. It provides quick access to their web interfaces and lets
+administrators start, stop, and restart containers from one place.
+
+![Lab-Portal dashboard showing application launchers, container status, search, and grouped containers](docs/interface_preview.png)
 
 ## Quick start for assessment
 
