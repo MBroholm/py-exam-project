@@ -45,6 +45,41 @@ class TestDashboardAuthentication(unittest.TestCase):
         mock_get_auth_status.assert_called()
         mock_verify_password.assert_called_once_with("correct-password")
         mock_get_containers.assert_called_once_with()
+        self.assertEqual(
+            app.info[0].value,
+            "No containers found. Start a container on this Docker host to see it here.",
+        )
+
+    @patch(
+        "components.authentication.get_admin_auth_status",
+        return_value={"configured": True},
+    )
+    @patch("components.container_card.render_container")
+    @patch("api.client.get_containers")
+    def test_dashboard_ShouldDistinguishSearchMisses_FromHiddenContainers(
+        self, mock_get_containers, mock_render_container, mock_get_auth_status
+    ):
+        container = {"name": "nginx", "status": "running", "hidden": True}
+        mock_get_containers.return_value = [container]
+        app = AppTest.from_file(str(DASHBOARD_PATH))
+        app.session_state["dashboard_authenticated"] = True
+        app.run()
+
+        self.assertFalse(app.exception)
+        self.assertFalse(app.info)
+        self.assertEqual(app.expander[0].label, "Hidden (1)")
+        mock_render_container.assert_called_once_with(container)
+
+        app.text_input[0].set_value("missing").run()
+
+        self.assertFalse(app.exception)
+        self.assertEqual(app.info[0].value, "No containers match your search.")
+        self.assertFalse(app.expander)
+
+        app.text_input[0].set_value("").run()
+        self.assertFalse(app.exception)
+        self.assertFalse(app.info)
+        self.assertEqual(app.expander[0].label, "Hidden (1)")
 
 
 if __name__ == "__main__":

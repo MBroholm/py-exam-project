@@ -17,11 +17,39 @@ host; it does not create containers or replace Docker Compose.
 - Permission to run Docker commands and an available host port **8501**.
 - Internet access for the initial image and dependency downloads.
 
-Docker Desktop must be running if used. Windows users should run the commands
-from a WSL2 Linux shell with Docker integration enabled. The supplied socket
-mount assumes a standard Docker installation; rootless or remote Docker hosts
-need an adapted configuration. Python and uv are installed inside the images;
-no local Python installation is needed for this quick start.
+Python and uv are installed inside the images; no local Python installation is
+needed for this quick start.
+
+### Windows, macOS, and Linux setup
+
+| Platform | Setup and terminal |
+| --- | --- |
+| Windows | Install and start Docker Desktop with the **WSL 2 backend** and **Linux containers**. Enable integration for your WSL distribution in **Settings → Resources → WSL Integration**. Install Git inside WSL and run all commands below in that WSL terminal. Prefer a checkout under your Linux home directory, such as `~/py-exam-project`. |
+| macOS (Intel or Apple Silicon) | Install Docker Desktop for your processor, start it, and run the commands below in Terminal. Allow Docker access to the project folder if prompted. |
+| Linux | Start Docker Engine, install the Compose plugin, and use a terminal whose user can run Docker commands. |
+
+Before continuing, check that both commands succeed in your chosen terminal:
+
+```bash
+docker info
+docker compose version
+```
+
+On Windows, `docker info` must report `OSType: linux`; Windows-container mode
+is not supported. The supplied socket mount connects the API to the Linux
+Docker Engine, including the engine inside Docker Desktop. Lab-Portal manages
+containers in that engine, not native Windows processes or containers in a
+separate Docker context.
+
+The README commands use a POSIX shell (WSL on Windows, Terminal on macOS, or a
+Linux shell), including credential recovery and test commands. Rootless or
+remote Docker engines need an adapted socket/configuration. Docker Desktop
+installations with policies that block Docker socket mounts also need their
+administrator to permit this application.
+
+**Validation status:** Linux tests and Compose configuration checks have been
+run. Windows and macOS instructions have not been verified on physical machines
+or Docker Desktop; use the feature walkthrough below to check your installation.
 
 ### Build and open the dashboard
 
@@ -99,6 +127,13 @@ curl -fsSL https://raw.githubusercontent.com/MBroholm/py-exam-project/main/compo
 docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d
 ```
+
+The publishing workflow builds both images for `linux/amd64` (Intel/AMD) and
+`linux/arm64` (including Apple Silicon). Docker selects the matching variant
+automatically, so no `platform:` override is needed. This takes effect for tags
+published by the updated workflow; older tags may contain only AMD64 images.
+Until that workflow has successfully published a tag, Apple Silicon users can
+build from the repository using the quick start above.
 
 The API port is not published on the host; the frontend reaches it over the
 Compose network. Keep the API on that private network if adapting the Compose
@@ -217,7 +252,7 @@ effect after the dashboard reruns without rebuilding or restarting the services.
   contains Docker operations, authentication, and settings persistence.
 - `backend/data/` contains bundled icons and defaults. `.user-data/` contains
   installation-specific settings, uploaded icons, and the password hash.
-- `.github/workflows/ci.yml` runs both unittest suites and publishes images
+- `.github/workflows/ci.yml` runs both unittest suites and publishes AMD64 and ARM64 images
   after successful checks. The exam brief is in `docs/project-brief.md`.
 
 To run tests outside Docker, install Python 3.13 and uv, start Docker, then run
@@ -258,3 +293,8 @@ directory.
 For the published-image setup, add `-f compose.prod.yml` to each Compose
 command. Container state changes made elsewhere appear on the next dashboard
 rerun or browser reload; there is no background polling.
+
+The image publishing setup follows Docker's
+[multi-platform GitHub Actions guide](https://docs.docker.com/build/ci/github-actions/multi-platform/).
+Docker Desktop setup references: [Windows WSL integration](https://docs.docker.com/desktop/features/wsl/)
+and [Desktop connection FAQ](https://docs.docker.com/desktop/troubleshoot-and-support/faqs/general/).

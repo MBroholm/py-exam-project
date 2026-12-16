@@ -29,6 +29,13 @@ search = st.text_input("Search containers")
 matching_containers = [
     container for container in containers if search.lower() in container["name"].lower()
 ]
+if not containers:
+    st.info(
+        "No containers found. Start a container on this Docker host to see it here."
+    )
+elif not matching_containers:
+    st.info("No containers match your search.")
+
 visible_containers = [
     container for container in matching_containers if not container.get("hidden", False)
 ]
