@@ -15,24 +15,6 @@ admin_auth_service = AdminAuthService()
 auth_routes.before_request(require_api_key)
 
 
-# Count login attempts only after the frontend has passed API-key validation.
-# The current single-process deployment shares this in-memory attempt window.
-def limit_login_attempts():
-    if request.endpoint != "auth.login_admin":
-        return None
-
-    allowed, retry_after = admin_auth_service.allow_login_attempt()
-    if not allowed:
-        return (
-            jsonify({"error": "Too many login attempts"}),
-            429,
-            {"Retry-After": str(retry_after)},
-        )
-
-
-auth_routes.before_request(limit_login_attempts)
-
-
 @auth_routes.get("/auth/status")
 def get_admin_auth_status():
     return jsonify({"configured": admin_auth_service.get_setup_status()})
@@ -76,6 +58,15 @@ def login_admin():
         str,
     ):
         return jsonify({"error": "Expected a password string"}), 400
+
+    # API-key validation runs first; only well-formed login attempts use the limit.
+    allowed, retry_after = admin_auth_service.allow_login_attempt()
+    if not allowed:
+        return (
+            jsonify({"error": "Too many login attempts"}),
+            429,
+            {"Retry-After": str(retry_after)},
+        )
 
     if not admin_auth_service.verify_password(payload["password"]):
         return jsonify({"error": "Invalid password"}), 401

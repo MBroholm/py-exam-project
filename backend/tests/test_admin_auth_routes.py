@@ -105,6 +105,16 @@ class TestAdminAuthRoutes(unittest.TestCase):
         self.assertIn("Retry-After", limited_response.headers)
         self.assertEqual(mock_verify_password.call_count, MAX_LOGIN_ATTEMPTS)
 
+    def test_login_admin_ShouldNotCountMalformedRequest(self):
+        with patch.object(
+            auth_routes.admin_auth_service,
+            "allow_login_attempt",
+        ) as mock_allow_attempt:
+            response = self.client.post("/auth/login", json={})
+
+        self.assertEqual(response.status_code, 400)
+        mock_allow_attempt.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

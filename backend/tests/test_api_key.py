@@ -39,7 +39,7 @@ class TestApiKeyAuthentication(unittest.TestCase):
         self.assertEqual(response.json, {"error": "Valid API key required"})
 
     @patch.object(auth_routes.admin_auth_service, "allow_login_attempt")
-    def test_api_ShouldCheckApiKeyBeforeRateLimit_WhenLoginKeyIsMissing(
+    def test_api_ShouldCheckApiKeyBeforeLoginRoute_WhenLoginKeyIsMissing(
         self,
         mock_allow_login_attempt,
     ):
