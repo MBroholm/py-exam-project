@@ -44,6 +44,14 @@ class TestDockerService(unittest.TestCase):
         self.service.icon_service = Mock()
         self.service.icon_service.get_icon.return_value = "🐳"
 
+    def test_start_and_stop_ShouldCallDockerForRequestedContainer(self):
+        for action in ("start", "stop"):
+            with self.subTest(action=action):
+                self.docker_client.containers.get.reset_mock()
+                self.assertTrue(getattr(self.service, f"{action}_container")("abc123"))
+                self.docker_client.containers.get.assert_called_once_with("abc123")
+                getattr(self.container, action).assert_called_once_with()
+
     def test_get_containers_ShouldReturnSummary_WhenImageIsMissingLocally(self):
         result = self.service.get_containers()
 

@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from app import create_app
 from app.routes import containers as container_routes
+from docker.errors import NotFound
 
 
 class TestWebPortRoute(unittest.TestCase):
@@ -101,8 +102,12 @@ class TestContainerVisibilityRoute(unittest.TestCase):
             app = create_app()
         self.client = app.test_client()
 
-    @patch.object(container_routes.docker_service, "set_container_hidden", return_value=True)
-    def test_set_container_hidden_ShouldHideContainer_WhenEnabled(self, mock_set_hidden):
+    @patch.object(
+        container_routes.docker_service, "set_container_hidden", return_value=True
+    )
+    def test_set_container_hidden_ShouldHideContainer_WhenEnabled(
+        self, mock_set_hidden
+    ):
         response = self.client.put(
             "/containers/abc123/hidden",
             json={"hidden": True},
@@ -121,6 +126,42 @@ class TestContainerVisibilityRoute(unittest.TestCase):
                 )
 
                 self.assertEqual(response.status_code, 400)
+
+
+class TestContainerStateRoutes(unittest.TestCase):
+    def setUp(self):
+        with patch("app.routes.auth.admin_auth_service.initialize_setup"):
+            self.client = create_app().test_client()
+
+    def test_start_and_stop_ShouldInvokeService(self):
+        for action, message in (
+            ("start", "Container started"),
+            ("stop", "Container stopped"),
+        ):
+            with (
+                self.subTest(action=action),
+                patch.object(
+                    container_routes.docker_service, f"{action}_container"
+                ) as service,
+            ):
+                response = self.client.post(f"/containers/abc123/{action}")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json, {"message": message})
+                service.assert_called_once_with("abc123")
+
+    def test_start_and_stop_ShouldReturn404_WhenContainerIsMissing(self):
+        for action in ("start", "stop"):
+            with (
+                self.subTest(action=action),
+                patch.object(
+                    container_routes.docker_service,
+                    f"{action}_container",
+                    side_effect=NotFound("missing"),
+                ),
+            ):
+                response = self.client.post(f"/containers/missing/{action}")
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json, {"error": "Container not found"})
 
 
 if __name__ == "__main__":

@@ -100,12 +100,19 @@ class DockerService:
         container = self.client.containers.get(container_id)
         return self.web_path_service.set_path(container.name, path)
 
-    def restart_container(self, container_id):
-
+    def start_container(self, container_id):
         container = self.client.containers.get(container_id)
+        container.start()
+        return True
 
+    def stop_container(self, container_id):
+        container = self.client.containers.get(container_id)
+        container.stop()
+        return True
+
+    def restart_container(self, container_id):
+        container = self.client.containers.get(container_id)
         container.restart()
-
         return True
 
     @staticmethod

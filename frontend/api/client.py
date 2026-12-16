@@ -7,6 +7,7 @@ import requests
 # Compose uses service DNS here; local development falls back to loopback.
 BASE_URL = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
 REQUEST_TIMEOUT = (3.05, 10)
+CONTAINER_STOP_TIMEOUT = (3.05, 65)
 logger = logging.getLogger(__name__)
 http_client = requests.Session()
 
@@ -104,6 +105,28 @@ def clear_container_icon(container_id):
         "DELETE",
         f"{BASE_URL}/containers/{container_id}/icon",
         timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()
+
+
+def start_container(container_id):
+    response = http_client.request(
+        "POST",
+        f"{BASE_URL}/containers/{container_id}/start",
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    return response.json()
+
+
+def stop_container(container_id):
+    response = http_client.request(
+        "POST",
+        f"{BASE_URL}/containers/{container_id}/stop",
+        timeout=CONTAINER_STOP_TIMEOUT,
     )
     response.raise_for_status()
 

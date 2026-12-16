@@ -9,6 +9,8 @@ from api.client import (
     set_container_hidden,
     set_web_path,
     set_web_port,
+    start_container,
+    stop_container,
     upload_container_icon,
 )
 
@@ -78,7 +80,7 @@ def _render_container_actions(container):
         _render_web_settings(container)
         _render_visibility_action(container)
         _render_icon_actions(container_id, container["icon"])
-        _render_restart_action(container)
+        _render_container_state_actions(container)
 
 
 def _render_web_settings(container):
@@ -199,9 +201,28 @@ def _render_icon_actions(container_id, icon_name):
             st.rerun()
 
 
-def _render_restart_action(container):
+def _render_container_state_actions(container):
     container_id = container["id"]
-    if st.button("Restart", key=f"restart-{container_id}"):
-        restart_container(container_id)
-        st.success(f"{container['name']} restarted")
-        st.rerun()
+    status = container["status"]
+
+    # Restart is for running containers; stopped containers have an explicit Start.
+    if status == "running":
+        actions = (
+            ("Stop", stop_container, "stopped"),
+            ("Restart", restart_container, "restarted"),
+        )
+    elif status in {"created", "exited"}:
+        actions = (("Start", start_container, "started"),)
+    else:
+        return
+
+    for label, operation, result in actions:
+        if st.button(label, key=f"{label.lower()}-{container_id}"):
+            try:
+                operation(container_id)
+            except requests.RequestException as error:
+                st.error(f"Could not {label.lower()} container: {error}")
+            else:
+                st.success(f"{container['name']} {result}")
+                st.rerun()
+            return

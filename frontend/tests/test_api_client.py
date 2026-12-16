@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import requests
 from api.client import (
+    CONTAINER_STOP_TIMEOUT,
     REQUEST_TIMEOUT,
     clear_container_icon,
     fetch_icon_image,
@@ -13,12 +14,31 @@ from api.client import (
     set_web_path,
     set_web_port,
     setup_admin_password,
+    start_container,
+    stop_container,
     upload_container_icon,
     verify_admin_password,
 )
 
 
 class TestFetchIconImage(unittest.TestCase):
+    @patch("api.client.BASE_URL", "http://api.test")
+    def test_start_and_stop_ShouldPostAndPropagateFailures(self):
+        for action, operation, timeout in (
+            ("start", start_container, REQUEST_TIMEOUT),
+            ("stop", stop_container, CONTAINER_STOP_TIMEOUT),
+        ):
+            with self.subTest(action=action), patch("api.client.http_client.request") as request:
+                request.return_value.json.return_value = {"message": "done"}
+                self.assertEqual(operation("abc123"), {"message": "done"})
+                request.assert_called_once_with(
+                    "POST", f"http://api.test/containers/abc123/{action}", timeout=timeout
+                )
+                request.return_value.raise_for_status.assert_called_once()
+                request.return_value.raise_for_status.side_effect = requests.HTTPError
+                with self.assertRaises(requests.HTTPError):
+                    operation("abc123")
+
     @patch("api.client.http_client.request")
     def test_fetch_icon_image_ShouldPreserveCustomPathNamespace(
         self,

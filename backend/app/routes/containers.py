@@ -100,6 +100,24 @@ def restart_container(container_id):
         return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
 
 
+@container_routes.post("/containers/<container_id>/start")
+def start_container(container_id):
+    try:
+        docker_service.start_container(container_id)
+        return jsonify({"message": "Container started"})
+    except NotFound:
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
+
+
+@container_routes.post("/containers/<container_id>/stop")
+def stop_container(container_id):
+    try:
+        docker_service.stop_container(container_id)
+        return jsonify({"message": "Container stopped"})
+    except NotFound:
+        return jsonify({"error": CONTAINER_NOT_FOUND_ERROR}), 404
+
+
 @container_routes.put("/containers/<container_id>/web-port")
 def set_web_port(container_id):
     payload = request.get_json()

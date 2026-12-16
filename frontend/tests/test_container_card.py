@@ -37,6 +37,51 @@ class TestContainerCard(unittest.TestCase):
         self.addCleanup(file_uploader_patcher.stop)
         self.file_uploader = file_uploader_patcher.start()
 
+    def test_state_actions_ShouldOfferOnlySupportedOperations(self):
+        from components.container_card import _render_container_state_actions
+
+        for status, labels in (
+            ("running", ["Stop", "Restart"]), ("created", ["Start"]), ("exited", ["Start"]),
+            ("paused", None), ("restarting", None), ("removing", None), ("dead", None),
+        ):
+            with self.subTest(status=status), patch(
+                "components.container_card.st.button", return_value=False
+            ) as button:
+                _render_container_state_actions({**self.container, "status": status})
+                self.assertEqual(button.call_count, len(labels or []))
+                for label in labels or []:
+                    button.assert_any_call(label, key=f"{label.lower()}-abc123")
+
+    def test_state_actions_ShouldRefreshOnSuccessAndShowRequestFailures(self):
+        import requests
+        from components.container_card import _render_container_state_actions
+
+        for status, action, result in (("running", "stop", "stopped"), ("exited", "start", "started"), ("running", "restart", "restarted")):
+            for failure in (False, True):
+                with (
+                    self.subTest(action=action, failure=failure),
+                    patch(
+                        "components.container_card.st.button",
+                        side_effect=lambda label, **kwargs: label.lower() == action,
+                    ),
+                    patch(f"components.container_card.{action}_container") as operation,
+                    patch("components.container_card.st.success") as success,
+                    patch("components.container_card.st.error") as error,
+                    patch("components.container_card.st.rerun") as rerun,
+                ):
+                    if failure:
+                        operation.side_effect = requests.HTTPError("failed")
+                    _render_container_state_actions({**self.container, "status": status})
+                    operation.assert_called_once_with("abc123")
+                    if failure:
+                        error.assert_called_once()
+                        success.assert_not_called()
+                        rerun.assert_not_called()
+                    else:
+                        success.assert_called_once_with(f"Jellyfin {result}")
+                        rerun.assert_called_once()
+                        error.assert_not_called()
+
     def test_build_container_url_ShouldAppendCustomPath_AndKeepRootDefault(self):
         self.assertEqual(
             _build_container_url("http://nas:8501", "8096", "/admin/"),
@@ -85,10 +130,11 @@ class TestContainerCard(unittest.TestCase):
             help="Actions for Jellyfin",
             key="actions-abc123",
         )
-        self.assertEqual(mock_button.call_count, 4)
+        self.assertEqual(mock_button.call_count, 5)
         mock_button.assert_any_call("Save web port", key="save-web-port-abc123")
         mock_button.assert_any_call("Save web path", key="save-web-path-abc123")
         mock_button.assert_any_call("Restart", key="restart-abc123")
+        mock_button.assert_any_call("Stop", key="stop-abc123")
         mock_button.assert_any_call(
             "Hide from dashboard",
             key="visibility-abc123",
@@ -178,7 +224,7 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.restart_container")
     @patch(
         "components.container_card.st.button",
-        side_effect=[False, False, False, True],
+        side_effect=[False, False, False, False, True],
     )
     @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.st.popover")
@@ -214,7 +260,7 @@ class TestContainerCard(unittest.TestCase):
     @patch("components.container_card.st.success")
     @patch(
         "components.container_card.st.button",
-        side_effect=[True, False, False, False],
+        side_effect=[True, False, False, False, False],
     )
     @patch("components.container_card.st.selectbox", return_value="8096/tcp")
     @patch("components.container_card.set_web_port")
@@ -286,7 +332,7 @@ class TestContainerCard(unittest.TestCase):
             patch("components.container_card.st.markdown"),
             patch(
                 "components.container_card.st.button",
-                side_effect=[False, True, False, False],
+                side_effect=[False, True, False, False, False],
             ),
             patch("components.container_card.st.selectbox", return_value=None),
             patch("components.container_card.set_web_path") as mock_set_path,
@@ -330,9 +376,10 @@ class TestContainerCard(unittest.TestCase):
             render_container(self.container)
 
         self.text_input.assert_not_called()
-        self.assertEqual(mock_button.call_count, 2)
+        self.assertEqual(mock_button.call_count, 3)
         mock_button.assert_any_call("Hide from dashboard", key="visibility-abc123")
         mock_button.assert_any_call("Restart", key="restart-abc123")
+        mock_button.assert_any_call("Stop", key="stop-abc123")
 
     def test_render_container_ShouldHideOrShowContainer_WhenVisibilityActionIsClicked(
         self,
@@ -348,7 +395,7 @@ class TestContainerCard(unittest.TestCase):
                     patch("components.container_card.st.markdown"),
                     patch(
                         "components.container_card.st.button",
-                        side_effect=[False, False, True, False],
+                        side_effect=[False, False, True, False, False],
                     ) as mock_button,
                     patch("components.container_card.st.selectbox"),
                     patch(
