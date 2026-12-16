@@ -28,16 +28,9 @@ class TestIconFileRoute(unittest.TestCase):
             try:
                 with patch("app.routes.auth.admin_auth_service.initialize_setup"):
                     app = create_app()
-                app.config["API_KEY"] = "test-api-key"
                 client = app.test_client()
-                default_response = client.get(
-                    "/icons/shared.svg",
-                    headers={"X-API-Key": "test-api-key"},
-                )
-                custom_response = client.get(
-                    "/icons/custom/shared.svg",
-                    headers={"X-API-Key": "test-api-key"},
-                )
+                default_response = client.get("/icons/shared.svg")
+                custom_response = client.get("/icons/custom/shared.svg")
 
                 self.assertEqual(default_response.status_code, 200)
                 self.assertEqual(default_response.data, b"<svg>default</svg>")
@@ -58,7 +51,6 @@ class TestCustomIconRoutes(unittest.TestCase):
     def setUp(self):
         with patch("app.routes.auth.admin_auth_service.initialize_setup"):
             app = create_app()
-        app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
 
     @patch.object(
@@ -73,7 +65,6 @@ class TestCustomIconRoutes(unittest.TestCase):
             "/containers/abc123/icon",
             data={"icon": (BytesIO(content), "my-icon.png")},
             content_type="multipart/form-data",
-            headers={"X-API-Key": "test-api-key"},
         )
 
         try:
@@ -88,14 +79,12 @@ class TestCustomIconRoutes(unittest.TestCase):
             "/containers/abc123/icon",
             data={},
             content_type="multipart/form-data",
-            headers={"X-API-Key": "test-api-key"},
         )
         with patch.object(container_routes, "MAX_CUSTOM_ICON_SIZE", 4):
             oversized = self.client.put(
                 "/containers/abc123/icon",
                 data={"icon": (BytesIO(b"large"), "large.png")},
                 content_type="multipart/form-data",
-                headers={"X-API-Key": "test-api-key"},
             )
 
         try:
@@ -115,7 +104,6 @@ class TestCustomIconRoutes(unittest.TestCase):
             "/containers/abc123/icon",
             data={"icon": (BytesIO(b"not an image"), "icon.png")},
             content_type="multipart/form-data",
-            headers={"X-API-Key": "test-api-key"},
         )
 
         try:
@@ -132,7 +120,6 @@ class TestCustomIconRoutes(unittest.TestCase):
     def test_clear_container_icon_ShouldRemoveCustomIcon(self, mock_clear_icon):
         response = self.client.delete(
             "/containers/abc123/icon",
-            headers={"X-API-Key": "test-api-key"},
         )
 
         try:

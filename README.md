@@ -4,19 +4,7 @@ Lab-Portal provides a dashboard for containers managed by the Docker host.
 
 ## Run locally
 
-From the repository root, copy the example:
-
-```bash
-cp .env.example .env
-```
-
-Generate a random secret (for example with
-`python -c "import secrets; print(secrets.token_urlsafe(32))"`) and set it as
-`API_KEY` in `.env`. The same key is used by the frontend to authenticate its
-requests to the backend; dashboard users sign in separately with the
-administrator password. Do not commit `.env`.
-
-Then build and start both services:
+From the repository root, build and start both services:
 
 ```bash
 docker compose up --build -d
@@ -28,15 +16,17 @@ debug/development server.
 ## Run published images
 
 To try the published GHCR images without a repository checkout, download the
-Compose file, generate a unique `API_KEY` in a `.env` beside it, then pull and
-start the services. The key-generation command requires OpenSSL:
+Compose file, then pull and start the services:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MBroholm/py-exam-project/main/compose.prod.yml -o compose.prod.yml
-(umask 077 && printf 'API_KEY=%s\n' "$(openssl rand -hex 32)" > .env)
 docker compose -f compose.prod.yml pull
 docker compose -f compose.prod.yml up -d
 ```
+
+The API port is not published on the host; the frontend reaches it over the
+Compose network. Keep the API on that private network if adapting the Compose
+configuration.
 
 ## First administrator login
 

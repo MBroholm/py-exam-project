@@ -25,21 +25,17 @@ class TestAdminAuthRoutes(unittest.TestCase):
             "One-time setup token: ",
             1,
         )[1]
-        app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
-        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
 
     def tearDown(self):
         auth_routes.admin_auth_service = self.previous_auth_service
         self.temp_dir.cleanup()
 
-    def test_auth_status_ShouldRejectRequest_WhenApiKeyIsMissing(self):
-        response = self.client.get(
-            "/auth/status",
-            headers={"X-API-Key": ""},
-        )
+    def test_auth_status_ShouldBeReachable_OnPrivateApiNetwork(self):
+        response = self.client.get("/auth/status")
 
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"configured": False})
 
     def test_auth_routes_ShouldSetUpAndVerifyPassword_WhenTokenIsValid(self):
         status_response = self.client.get("/auth/status")

@@ -9,9 +9,7 @@ class TestWebPortRoute(unittest.TestCase):
     def setUp(self):
         with patch("app.routes.auth.admin_auth_service.initialize_setup"):
             app = create_app()
-        app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
-        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
 
     @patch.object(container_routes.docker_service, "set_web_port")
     def test_set_web_port_ShouldPersistSelection_WhenPortIsValid(self, mock_set_port):
@@ -61,9 +59,7 @@ class TestWebPathRoute(unittest.TestCase):
     def setUp(self):
         with patch("app.routes.auth.admin_auth_service.initialize_setup"):
             app = create_app()
-        app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
-        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
 
     @patch.object(
         container_routes.docker_service,
@@ -103,9 +99,7 @@ class TestContainerVisibilityRoute(unittest.TestCase):
     def setUp(self):
         with patch("app.routes.auth.admin_auth_service.initialize_setup"):
             app = create_app()
-        app.config["API_KEY"] = "test-api-key"
         self.client = app.test_client()
-        self.client.environ_base["HTTP_X_API_KEY"] = "test-api-key"
 
     @patch.object(container_routes.docker_service, "set_container_hidden", return_value=True)
     def test_set_container_hidden_ShouldHideContainer_WhenEnabled(self, mock_set_hidden):

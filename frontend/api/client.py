@@ -12,13 +12,7 @@ http_client = requests.Session()
 
 
 def _request(method, url, **kwargs):
-    api_key = os.environ.get("API_KEY")
-    if not api_key:
-        raise RuntimeError("API_KEY is missing from the environment")
-
-    headers = dict(kwargs.pop("headers", None) or {})
-    headers["X-API-Key"] = api_key
-    return http_client.request(method, url, headers=headers, **kwargs)
+    return http_client.request(method, url, **kwargs)
 
 
 def get_containers():

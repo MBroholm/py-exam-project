@@ -1,4 +1,3 @@
-from app.routes.api_key import require_api_key
 from app.services.admin_auth_service import (
     AdminAlreadyConfiguredError,
     AdminAuthService,
@@ -10,9 +9,6 @@ auth_routes = Blueprint("auth", __name__)
 # Auth payloads contain only credentials, so cap their size before JSON parsing.
 MAX_AUTH_REQUEST_SIZE = 16 * 1024
 admin_auth_service = AdminAuthService()
-
-# The frontend API key is separate from the password required by dashboard users.
-auth_routes.before_request(require_api_key)
 
 
 @auth_routes.get("/auth/status")
@@ -57,9 +53,9 @@ def login_admin():
         payload.get("password"),
         str,
     ):
-        return jsonify({"error": "Expected a password string"}), 400
+        return jsonify({"error": "Expected a password string"}), 400, {}
 
-    # API-key validation runs first; only well-formed login attempts use the limit.
+    # Malformed requests should not consume a password-attempt allowance.
     allowed, retry_after = admin_auth_service.allow_login_attempt()
     if not allowed:
         return (
@@ -69,6 +65,6 @@ def login_admin():
         )
 
     if not admin_auth_service.verify_password(payload["password"]):
-        return jsonify({"error": "Invalid password"}), 401
+        return jsonify({"error": "Invalid password"}), 401, {}
 
-    return jsonify({"authenticated": True})
+    return jsonify({"authenticated": True}), 200, {}

@@ -1,4 +1,3 @@
-from app.routes.api_key import require_api_key
 from app.services.docker_service import DockerService
 from app.services.icon_service import CUSTOM_ICON_PREFIX, MAX_CUSTOM_ICON_SIZE
 from docker.errors import NotFound
@@ -6,7 +5,6 @@ from flask import Blueprint, jsonify, request, send_from_directory
 from werkzeug.exceptions import RequestEntityTooLarge
 
 container_routes = Blueprint("containers", __name__)
-container_routes.before_request(require_api_key)
 
 # Reuse the Docker client and icon paths across API requests.
 docker_service = DockerService()

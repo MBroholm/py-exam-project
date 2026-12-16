@@ -1,4 +1,3 @@
-import os
 import unittest
 from unittest.mock import patch
 
@@ -20,15 +19,8 @@ from api.client import (
 
 
 class TestFetchIconImage(unittest.TestCase):
-    def setUp(self):
-        self.api_key_patch = patch.dict(os.environ, {"API_KEY": "test-api-key"})
-        self.api_key_patch.start()
-
-    def tearDown(self):
-        self.api_key_patch.stop()
-
     @patch("api.client.http_client.request")
-    def test_fetch_icon_image_ShouldPreserveCustomPathNamespaceAndApiKey(
+    def test_fetch_icon_image_ShouldPreserveCustomPathNamespace(
         self,
         mock_request,
     ):
@@ -40,10 +32,6 @@ class TestFetchIconImage(unittest.TestCase):
         self.assertEqual(result, "<svg></svg>")
         self.assertTrue(
             mock_request.call_args.args[1].endswith("/icons/custom/custom.svg")
-        )
-        self.assertEqual(
-            mock_request.call_args.kwargs["headers"]["X-API-Key"],
-            "test-api-key",
         )
 
     @patch("api.client.http_client.request", side_effect=requests.Timeout)
@@ -71,7 +59,7 @@ class TestFetchIconImage(unittest.TestCase):
 
     @patch("api.client.BASE_URL", "http://api.test")
     @patch("api.client.http_client.request")
-    def test_set_web_port_ShouldSendSelectedContainerPortAndApiKey(self, mock_request):
+    def test_set_web_port_ShouldSendSelectedContainerPort(self, mock_request):
         mock_request.return_value.json.return_value = {"web_port": "8096/tcp"}
 
         result = set_web_port("abc123", "8096/tcp")
@@ -82,7 +70,6 @@ class TestFetchIconImage(unittest.TestCase):
             "http://api.test/containers/abc123/web-port",
             json={"port": "8096/tcp"},
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
         mock_request.return_value.raise_for_status.assert_called_once()
 
@@ -99,7 +86,6 @@ class TestFetchIconImage(unittest.TestCase):
             "http://api.test/containers/abc123/web-path",
             json={"path": "/admin/"},
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
         mock_request.return_value.raise_for_status.assert_called_once()
 
@@ -119,7 +105,6 @@ class TestFetchIconImage(unittest.TestCase):
             "http://api.test/containers/abc123/hidden",
             json={"hidden": True},
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
@@ -139,7 +124,6 @@ class TestFetchIconImage(unittest.TestCase):
             "http://api.test/containers/abc123/icon",
             files={"icon": ("icon.png", content)},
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
@@ -154,20 +138,11 @@ class TestFetchIconImage(unittest.TestCase):
             "DELETE",
             "http://api.test/containers/abc123/icon",
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
-
-    @patch("api.client.http_client.request")
-    def test_get_containers_ShouldRequireApiKey_WhenKeyIsMissing(self, mock_request):
-        with patch.dict(os.environ, {"API_KEY": ""}):
-            with self.assertRaisesRegex(RuntimeError, "API_KEY"):
-                get_containers()
-
-        mock_request.assert_not_called()
 
     @patch("api.client.BASE_URL", "http://api.test")
     @patch("api.client.http_client.request")
-    def test_get_containers_ShouldUseFiniteTimeout(self, mock_request):
+    def test_get_containers_ShouldUseFiniteTimeout_WithoutApiKey(self, mock_request):
         mock_request.return_value.json.return_value = []
 
         result = get_containers()
@@ -177,7 +152,6 @@ class TestFetchIconImage(unittest.TestCase):
             "GET",
             "http://api.test/containers",
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
@@ -192,12 +166,11 @@ class TestFetchIconImage(unittest.TestCase):
             "POST",
             "http://api.test/containers/abc123/restart",
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
     @patch("api.client.http_client.request")
-    def test_get_admin_auth_status_ShouldSendApiKeyAndFiniteTimeout(self, mock_request):
+    def test_get_admin_auth_status_ShouldUseFiniteTimeout(self, mock_request):
         mock_request.return_value.json.return_value = {"configured": False}
 
         result = get_admin_auth_status()
@@ -207,7 +180,6 @@ class TestFetchIconImage(unittest.TestCase):
             "GET",
             "http://api.test/auth/status",
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
@@ -223,7 +195,6 @@ class TestFetchIconImage(unittest.TestCase):
             "http://api.test/auth/setup",
             json={"setup_token": "one-time-token", "password": "long-password"},
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
@@ -253,7 +224,6 @@ class TestFetchIconImage(unittest.TestCase):
             "http://api.test/auth/login",
             json={"password": "long-password"},
             timeout=REQUEST_TIMEOUT,
-            headers={"X-API-Key": "test-api-key"},
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
