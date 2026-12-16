@@ -2,16 +2,92 @@
 
 Lab-Portal provides a dashboard for containers managed by the Docker host.
 
-## Run locally
+## Quick start for assessment
 
-From the repository root, build and start both services:
+Lab-Portal is a Python application with a Streamlit dashboard, Flask API, and
+Docker SDK integration. It brings links to self-hosted applications and common
+container controls into one view. It manages existing containers on one Docker
+host; it does not create containers or replace Docker Compose.
+
+### Prerequisites
+
+- Git and Docker Engine with Docker Compose v2 (`docker compose`).
+- A running Docker daemon using Linux containers, with its socket available at
+  `/var/run/docker.sock`. This is the socket mounted by the supplied Compose files.
+- Permission to run Docker commands and an available host port **8501**.
+- Internet access for the initial image and dependency downloads.
+
+Docker Desktop must be running if used. Windows users should run the commands
+from a WSL2 Linux shell with Docker integration enabled. The supplied socket
+mount assumes a standard Docker installation; rootless or remote Docker hosts
+need an adapted configuration. Python and uv are installed inside the images;
+no local Python installation is needed for this quick start.
+
+### Build and open the dashboard
 
 ```bash
+git clone https://github.com/MBroholm/py-exam-project.git
+cd py-exam-project
 docker compose up --build -d
+docker compose ps
+docker compose logs api
 ```
 
-The API runs with Waitress as the production WSGI server and disables Flask's
-debug/development server.
+If you already have the repository, run the Compose commands from its root.
+Open **http://localhost:8501**. On a remote host, replace `localhost` with the
+Docker host's reachable address. Allow the services a few seconds to start.
+The API uses Waitress rather than Flask's development server.
+
+In the API logs, find **One-time setup token**. Enter it on the setup screen,
+choose and confirm a password of at least 12 characters, then select **Set
+password**. Later visits use that password. See the recovery instructions below
+if the token or password is lost.
+
+### Check the main features
+
+The dashboard shows containers on the Docker host. Lab-Portal's own two
+containers are excluded, so a host with no other containers has an empty view.
+For a disposable container to evaluate, run:
+
+```bash
+docker run -d --name lab-portal-example -p 8088:80 nginx:alpine
+```
+
+Choose a different host port if 8088 is occupied. Reload the dashboard after
+creating the container or changing its state outside Lab-Portal.
+
+1. Search for `lab-portal-example` under **Web ready**. Click its icon to open
+   the Nginx page at http://localhost:8088 (or the Docker host's address).
+2. Open the card's **⋮** menu. **Stop** and **Restart** appear side by side for
+   running containers. Select **Stop**; the card moves into **Exited**.
+3. Expand **Exited**, open the menu, and select **Start**. The card returns to
+   **Web ready**. Try **Restart** while it is running.
+4. Try **Hide from dashboard**, then restore it from **Hidden**. Optionally
+   upload a custom icon and restore its default.
+5. Log out and log back in to check password protection.
+
+Created and exited containers offer **Start**. Paused, restarting, removing,
+and dead containers have no lifecycle buttons. Successful actions refresh the
+view; failures display an error. Stop and Restart may take several seconds.
+These controls operate on real containers, so use the example for assessment.
+
+Remove the example when finished:
+
+```bash
+docker rm -f lab-portal-example
+```
+
+### Stop or restart Lab-Portal
+
+```bash
+docker compose down
+# Start it again; saved settings and the administrator password remain:
+docker compose up -d
+```
+
+Settings persist in `.user-data/` beside the Compose file. Keep this directory
+when rebuilding or updating; it is excluded from Git. Run
+`docker compose up --build -d` after changing application source code.
 
 ## Run published images
 
@@ -34,7 +110,6 @@ At startup, the API generates a one-time setup token for a first-time install.
 It is printed in the API logs:
 
 ```bash
-docker compose up
 # To find the token after services are running:
 docker compose logs api
 # For published images, use:
@@ -46,7 +121,8 @@ password of at least 12 characters. The token is invalidated after setup. The
 password is stored as an Argon2id hash in `.user-data/admin_auth.json`; the
 one-time token is stored only as a hash until it is used.
 
-If you lose the password, stop the services, remove only
+If you lose the password, or lose the setup token before completing setup,
+stop the services, remove only
 `.user-data/admin_auth.json`, and start them again to create a new setup token.
 For local Compose, use:
 
@@ -64,9 +140,9 @@ minute within the Flask process, but does not encrypt network traffic. Use a
 trusted LAN/VPN or an HTTPS reverse proxy when accessing the dashboard over a
 network.
 
-The Compose file defaults to the `latest` images. To run a published release
+The published-image Compose file defaults to the `latest` images. To run a published release
 tag instead, set `IMAGE_TAG` for both commands, for example `IMAGE_TAG=v1.0.0`.
-Log in to `ghcr.io` first if the packages are private. Custom icon data and
+Both published images are public; no `ghcr.io` login is required. Custom icon data and
 container link settings are stored in a `.user-data` directory beside the
 Compose file. Bundled defaults stay in the image and update when the image is
 updated.
@@ -131,3 +207,54 @@ Both Compose setups persist custom icon files and mappings in `.user-data`.
 
 The icon catalog and custom mapping are read on each lookup, so changes take
 effect after the dashboard reruns without rebuilding or restarting the services.
+
+## Architecture and tests
+
+- `frontend/main.py` renders the dashboard and enforces login in Streamlit.
+  `frontend/api/client.py` calls the API; card actions live in
+  `frontend/components/container_card.py`.
+- `backend/app/routes/` exposes Flask endpoints; `backend/app/services/`
+  contains Docker operations, authentication, and settings persistence.
+- `backend/data/` contains bundled icons and defaults. `.user-data/` contains
+  installation-specific settings, uploaded icons, and the password hash.
+- `.github/workflows/ci.yml` runs both unittest suites and publishes images
+  after successful checks. The exam brief is in `docs/project-brief.md`.
+
+To run tests outside Docker, install Python 3.13 and uv, start Docker, then run
+these commands from the repository root:
+
+```bash
+(cd backend && uv sync --frozen && uv run python -m unittest discover -s tests -v)
+(cd frontend && uv sync --frozen && uv run python -m unittest discover -s tests -v)
+```
+
+Backend imports initialize the Docker client, so the daemon must be reachable
+by the current user even though container operations in the tests are mocked.
+Tests do not start or stop real containers. Frontend tests may print Streamlit
+warnings about running without a script context; check the unittest result.
+
+## Deployment boundary and troubleshooting
+
+The API has no per-request authentication for container operations. The supplied
+Compose files keep it off host ports; dashboard login is enforced by Streamlit.
+Do not publish the API port or expose it through a public reverse proxy. Access
+to the Docker socket grants powerful control over the host, so deploy on a
+trusted host and grant dashboard access only to trusted administrators. This
+application is intended for a trusted LAN/VPN deployment, with HTTPS added for
+network access as described above, and one API process using the local settings
+directory.
+
+| Symptom | What to check |
+| --- | --- |
+| Dashboard does not open | Run `docker compose ps` and `docker compose logs frontend api`; verify Docker is running and port 8501 is free. |
+| Port 8501 is already allocated | Change the frontend mapping to, for example, `"8502:8501"`, run `docker compose up -d`, and open port 8502. |
+| API cannot connect to Docker | Check `/var/run/docker.sock` exists and is accessible to the API container. The standard configuration assumes a local Linux Docker socket. |
+| Empty dashboard | Lab-Portal hides its own containers. Create the example above, clear the search field, and check collapsed groups. |
+| Setup token is missing | Check `docker compose logs api`. If the container was recreated before setup and its original logs are lost, follow the credential reset instructions. |
+| Too many login attempts | Wait at least 60 seconds before retrying; the limit is shared by the API process. |
+| A container link fails | Confirm its published port is reachable from your browser and choose the correct web port/path in the actions menu. |
+| Action reports an error | Check `docker compose logs api`, reload the dashboard, and check the container with `docker inspect <name>`. Docker may have changed its state before a request timed out. |
+
+For the published-image setup, add `-f compose.prod.yml` to each Compose
+command. Container state changes made elsewhere appear on the next dashboard
+rerun or browser reload; there is no background polling.

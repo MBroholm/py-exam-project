@@ -7,7 +7,7 @@ import requests
 # Compose uses service DNS here; local development falls back to loopback.
 BASE_URL = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
 REQUEST_TIMEOUT = (3.05, 10)
-CONTAINER_STOP_TIMEOUT = (3.05, 65)
+CONTAINER_ACTION_TIMEOUT = (3.05, 65)
 logger = logging.getLogger(__name__)
 http_client = requests.Session()
 
@@ -126,7 +126,7 @@ def stop_container(container_id):
     response = http_client.request(
         "POST",
         f"{BASE_URL}/containers/{container_id}/stop",
-        timeout=CONTAINER_STOP_TIMEOUT,
+        timeout=CONTAINER_ACTION_TIMEOUT,
     )
     response.raise_for_status()
 
@@ -137,7 +137,7 @@ def restart_container(container_id):
     response = http_client.request(
         "POST",
         f"{BASE_URL}/containers/{container_id}/restart",
-        timeout=REQUEST_TIMEOUT,
+        timeout=CONTAINER_ACTION_TIMEOUT,
     )
 
     response.raise_for_status()

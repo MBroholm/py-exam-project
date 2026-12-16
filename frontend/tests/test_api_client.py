@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import requests
 from api.client import (
-    CONTAINER_STOP_TIMEOUT,
+    CONTAINER_ACTION_TIMEOUT,
     REQUEST_TIMEOUT,
     clear_container_icon,
     fetch_icon_image,
@@ -26,7 +26,7 @@ class TestFetchIconImage(unittest.TestCase):
     def test_start_and_stop_ShouldPostAndPropagateFailures(self):
         for action, operation, timeout in (
             ("start", start_container, REQUEST_TIMEOUT),
-            ("stop", stop_container, CONTAINER_STOP_TIMEOUT),
+            ("stop", stop_container, CONTAINER_ACTION_TIMEOUT),
         ):
             with self.subTest(action=action), patch("api.client.http_client.request") as request:
                 request.return_value.json.return_value = {"message": "done"}
@@ -185,7 +185,7 @@ class TestFetchIconImage(unittest.TestCase):
         mock_request.assert_called_once_with(
             "POST",
             "http://api.test/containers/abc123/restart",
-            timeout=REQUEST_TIMEOUT,
+            timeout=CONTAINER_ACTION_TIMEOUT,
         )
 
     @patch("api.client.BASE_URL", "http://api.test")
